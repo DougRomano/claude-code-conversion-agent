@@ -12,8 +12,8 @@
  *   bun run agents/spec-regenerator.ts --entity "Vendor"
  */
 
-import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
 import { generateSpec } from "../lib/spec-generator";
 
 interface AnalysisData {
@@ -28,6 +28,103 @@ interface AnalysisData {
 	tabs?: any;
 	uiMapping?: any;
 	workflow?: any;
+}
+
+interface MasterPlanInfo {
+	fileName: string;
+	filePath: string;
+	content: string;
+	headings: string[];
+}
+
+function extractHeadings(markdown: string): string[] {
+	return markdown
+		.split(/\r?\n/)
+		.map((line) => line.trim())
+		.filter((line) => /^#{1,6}\s+/.test(line))
+		.map((line) => line.replace(/^#{1,6}\s+/, "").trim())
+		.filter((line) => line.length > 0);
+}
+
+function countHeadingMatches(headings: string[], specContent: string): { matched: number; total: number } {
+	if (headings.length === 0) {
+		return { matched: 0, total: 0 };
+	}
+
+	const specLower = specContent.toLowerCase();
+	const matched = headings.filter((heading) => specLower.includes(heading.toLowerCase())).length;
+	return { matched, total: headings.length };
+}
+
+function loadMasterPlan(outputRoot: string, entity: string): MasterPlanInfo | null {
+	const masterPlanPatterns = [
+		new RegExp(`${entity}_CONVERSION_MASTER_PLAN\\.md$`, "i"),
+		new RegExp(`${entity.toUpperCase()}_CONVERSION_MASTER_PLAN\\.md$`, "i"),
+		new RegExp(`${entity}_Conversion_Master_Plan\\.md$`, "i"),
+		new RegExp(`${entity}ConversionMasterPlan\\.md$`, "i"),
+	];
+
+	if (!existsSync(outputRoot)) {
+		return null;
+	}
+
+	const files = readdirSync(outputRoot);
+	for (const file of files) {
+		const isMasterPlan = masterPlanPatterns.some((pattern) => pattern.test(file));
+		if (isMasterPlan) {
+			const filePath = join(outputRoot, file);
+			const content = readFileSync(filePath, "utf-8");
+			return { fileName: file, filePath, content, headings: extractHeadings(content) };
+		}
+	}
+
+	return null;
+}
+
+function logMasterPlanCoverage(stage: string, masterPlan: MasterPlanInfo, specContent: string | null) {
+	if (!specContent) {
+		console.log(`ℹ️  ${stage}: spec.md not found for master plan comparison.`);
+		return;
+	}
+
+	const { matched, total } = countHeadingMatches(masterPlan.headings, specContent);
+	if (total === 0) {
+		console.log(`⚠️  ${stage}: master plan has no headings to compare.`);
+		return;
+	}
+
+	const percent = Math.round((matched / total) * 100);
+	console.log(`🧭 ${stage}: master plan headings found in spec.md: ${matched}/${total} (${percent}%)`);
+	if (matched === 0) {
+		console.warn("⚠️  No master plan headings were found in spec.md.");
+	}
+}
+
+function copyMetadataFiles(sourceRoot: string, destinationRoot: string, baseRoot: string = sourceRoot): number {
+	let copiedCount = 0;
+	const entries = readdirSync(sourceRoot);
+
+	for (const entry of entries) {
+		const sourcePath = join(sourceRoot, entry);
+		const stats = statSync(sourcePath);
+
+		if (stats.isDirectory()) {
+			copiedCount += copyMetadataFiles(sourcePath, destinationRoot, baseRoot);
+			continue;
+		}
+
+		if (!entry.endsWith(".md") && !entry.endsWith(".json")) {
+			continue;
+		}
+
+		const relativePath = relative(baseRoot, sourcePath);
+		const destinationPath = join(destinationRoot, relativePath);
+		mkdirSync(dirname(destinationPath), { recursive: true });
+		copyFileSync(sourcePath, destinationPath);
+		copiedCount += 1;
+	}
+
+	return copiedCount;
 }
 
 async function main() {
@@ -137,7 +234,7 @@ async function main() {
 		process.exit(1);
 	}
 
-	// Load all markdown files from output directory
+	// Load all markdown files from output directory (recursive)
 	const additionalMarkdownFiles: Array<{ fileName: string; content: string }> = [];
 	const masterPlanPatterns = [
 		new RegExp(`${entity}_CONVERSION_MASTER_PLAN\\.md$`, "i"),
@@ -147,25 +244,57 @@ async function main() {
 	];
 
 	if (existsSync(outputRoot)) {
-		const files = readdirSync(outputRoot);
-		for (const file of files) {
-			if (file.endsWith(".md")) {
-				// Skip master plan files (they're handled separately by spec-generator)
-				const isMasterPlan = masterPlanPatterns.some(pattern => pattern.test(file));
+		const stack = [outputRoot];
+		while (stack.length > 0) {
+			const currentDir = stack.pop();
+			if (!currentDir) {
+				continue;
+			}
+
+			const entries = readdirSync(currentDir);
+			for (const entry of entries) {
+				const entryPath = join(currentDir, entry);
+				const stats = statSync(entryPath);
+
+				if (stats.isDirectory()) {
+					stack.push(entryPath);
+					continue;
+				}
+
+				if (!entry.endsWith(".md")) {
+					continue;
+				}
+
+				const isMasterPlan = masterPlanPatterns.some((pattern) => pattern.test(entry));
 				if (isMasterPlan) {
 					continue;
 				}
 
-				const filePath = join(outputRoot, file);
 				try {
-					const content = readFileSync(filePath, "utf-8");
-					additionalMarkdownFiles.push({ fileName: file, content });
-					console.log(`✓ Loaded markdown: ${file}`);
+					const content = readFileSync(entryPath, "utf-8");
+					const relativeName = relative(outputRoot, entryPath).replace(/\\/g, "/");
+					additionalMarkdownFiles.push({ fileName: relativeName, content });
+					console.log(`✓ Loaded markdown: ${relativeName}`);
 				} catch (error: any) {
-					console.warn(`⚠ Warning: Could not read markdown file ${file}: ${error.message}`);
+					console.warn(`⚠ Warning: Could not read markdown file ${entry}: ${error.message}`);
 				}
 			}
 		}
+	}
+
+	// Load master plan (for before/after checks)
+	const masterPlan = loadMasterPlan(outputRoot, entity);
+	if (masterPlan) {
+		console.log(`🧭 Master plan loaded: ${masterPlan.fileName}`);
+	} else {
+		console.warn("⚠️  Master plan not found in output folder.");
+	}
+
+	// Capture current spec before regeneration for comparison
+	const specPath = join(monorepoPath, ".speckit", "entities", entity, "spec.md");
+	const specBefore = existsSync(specPath) ? readFileSync(specPath, "utf-8") : null;
+	if (masterPlan) {
+		logMasterPlanCoverage("Before regeneration", masterPlan, specBefore);
 	}
 
 	// Generate spec
@@ -176,8 +305,18 @@ async function main() {
 			additionalMarkdownFiles,
 		});
 
+		const specAfter = existsSync(specPath) ? readFileSync(specPath, "utf-8") : null;
+		if (masterPlan) {
+			logMasterPlanCoverage("After regeneration", masterPlan, specAfter);
+		}
+
+		const metadataTarget = join(monorepoPath, ".speckit", "entities", entity, "metadata");
+		mkdirSync(metadataTarget, { recursive: true });
+		const copiedCount = copyMetadataFiles(outputRoot, metadataTarget);
+
 		console.log(`\n✅ SpecKit spec regenerated successfully!`);
 		console.log(`   Location: ${monorepoPath}/.speckit/entities/${entity}/`);
+		console.log(`   Metadata copied: ${copiedCount} file(s) to ${metadataTarget}`);
 		console.log(`\nNext steps:`);
 		console.log(`   1. Review spec: ${monorepoPath}/.speckit/entities/${entity}/spec.md`);
 		console.log(`   2. Review tasks: ${monorepoPath}/.speckit/entities/${entity}/tasks/`);

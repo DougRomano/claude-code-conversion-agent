@@ -23,6 +23,12 @@
  *   --resume              Resume from where conversion left off (runs pending and failed steps)
  *   --rerun-failed        Rerun only the steps that previously failed
  *
+ * Search/Detail Override (for non-standard form names):
+ *   --search-form <name>  Override Search form (e.g. frmBargePositions)
+ *   --detail-form <name>  Override Detail form (e.g. frmBargePositionHistory)
+ *   Both must be provided together. Entity can be derived from detail form if not specified.
+ *   Example: bun run agents/orchestrator.ts --entity BargePositionHistory --search-form frmBargePositions --detail-form frmBargePositionHistory
+ *
  * Note: This runs analysis steps only. Template generation can be run separately:
  *       bun run generate-template-api --entity "Facility"
  *       bun run generate-template-ui --entity "Facility"
@@ -65,6 +71,10 @@ interface OrchestratorOptions {
 	generateTemplatesApi?: boolean;
 	generateTemplatesUi?: boolean;
 	createSpec?: boolean;
+	/** Override: explicit Search form name when not frm{Entity}Search (e.g. frmBargePositions) */
+	searchFormName?: string;
+	/** Override: explicit Detail form name when not frm{Entity}Detail (e.g. frmBargePositionHistory) */
+	detailFormName?: string;
 }
 
 interface AgentStep {
@@ -164,6 +174,10 @@ async function parseOptions(): Promise<OrchestratorOptions> {
 	const generateTemplatesApi = parsedArgs.values["generate-templates-api"] as boolean;
 	const generateTemplatesUi = parsedArgs.values["generate-templates-ui"] as boolean;
 	const createSpec = parsedArgs.values["create-spec"] as boolean;
+	const rawSearchForm = parsedArgs.values["search-form"];
+	const rawDetailForm = parsedArgs.values["detail-form"];
+	const searchFormOverride = Array.isArray(rawSearchForm) ? rawSearchForm[0] : rawSearchForm;
+	const detailFormOverride = Array.isArray(rawDetailForm) ? rawDetailForm[0] : rawDetailForm;
 
 	// Node's parseArgs can return string[] if an option is repeated; normalize to a single string.
 	const entity = Array.isArray(rawEntity) ? rawEntity[0] : rawEntity;
@@ -236,6 +250,26 @@ async function parseOptions(): Promise<OrchestratorOptions> {
 		// This is fine, continue
 	}
 
+	// Search/Detail override: --search-form and --detail-form for non-standard form names
+	// e.g. --entity BargePositionHistory --search-form frmBargePositions --detail-form frmBargePositionHistory
+	let searchFormNameOverride: string | undefined;
+	let detailFormNameOverride: string | undefined;
+	if (typeof searchFormOverride === "string" || typeof detailFormOverride === "string") {
+		if (typeof searchFormOverride !== "string" || typeof detailFormOverride !== "string") {
+			console.error("Error: --search-form and --detail-form must be provided together");
+			process.exit(1);
+		}
+		searchFormNameOverride = searchFormOverride;
+		detailFormNameOverride = detailFormOverride;
+		isSingleForm = false;
+		if (!finalEntity) {
+			// Derive entity from detail form (e.g. frmBargePositionHistory -> BargePositionHistory)
+			finalEntity = detailFormOverride.replace(/^frm/i, "");
+			console.log(`Derived entity from detail form: ${finalEntity}`);
+		}
+		console.log(`Using Search/Detail override: Search=${searchFormOverride}, Detail=${detailFormOverride}`);
+	}
+
 	if (!finalEntity) {
 		console.error("Error: Entity name is required");
 		console.error("Usage: bun run agents/orchestrator.ts --entity \"Facility\" --form-name \"frmFacilitySearch\"");
@@ -247,6 +281,9 @@ async function parseOptions(): Promise<OrchestratorOptions> {
 
 	// Detect child forms if we have a form name
 	let childForms: string[] = [];
+	const searchFormForDetection = searchFormNameOverride ?? (finalEntity ? `frm${finalEntity}Search` : null);
+	const detailFormForDetection = detailFormNameOverride ?? (finalEntity ? `frm${finalEntity}Detail` : null);
+
 	if (finalFormName) {
 		console.log(`\nScanning for child forms opened by ${finalFormName}...`);
 		childForms = await detectChildForms(finalFormName);
@@ -259,17 +296,13 @@ async function parseOptions(): Promise<OrchestratorOptions> {
 	}
 
 	// Also detect child forms from Search/Detail forms if entity is provided
-	if (finalEntity && !isSingleForm) {
-		const searchForm = `frm${finalEntity}Search`;
-		const detailForm = `frm${finalEntity}Detail`;
-
-		console.log(`\nScanning for child forms in ${finalEntity} Search/Detail forms...`);
-		const searchChildren = await detectChildForms(searchForm);
-		const detailChildren = await detectChildForms(detailForm);
-
-		const allChildren = new Set([...childForms, ...searchChildren, ...detailChildren]);
-		childForms = Array.from(allChildren);
-
+	if (finalEntity && !isSingleForm && (searchFormForDetection || detailFormForDetection)) {
+		const formsToScan = [searchFormForDetection, detailFormForDetection].filter(Boolean) as string[];
+		console.log(`\nScanning for child forms in Search/Detail forms (${formsToScan.join(", ")})...`);
+		for (const form of formsToScan) {
+			const formChildren = await detectChildForms(form);
+			childForms = [...new Set([...childForms, ...formChildren])];
+		}
 		if (childForms.length > 0) {
 			console.log(`Found ${childForms.length} child form(s) total:`);
 			childForms.forEach(child => console.log(`  - ${child}`));
@@ -278,9 +311,12 @@ async function parseOptions(): Promise<OrchestratorOptions> {
 		}
 	}
 
+	// For Search/Detail override, use detail form as primary formName for status tracking
+	const formNameForStatus = finalFormName ?? (detailFormNameOverride ? detailFormNameOverride : undefined);
+
 	return {
 		entity: finalEntity,
-		formName: finalFormName,
+		formName: formNameForStatus,
 		outputDir,
 		skipSteps,
 		isSingleForm,
@@ -291,6 +327,8 @@ async function parseOptions(): Promise<OrchestratorOptions> {
 		generateTemplatesApi,
 		generateTemplatesUi,
 		createSpec,
+		searchFormName: searchFormNameOverride,
+		detailFormName: detailFormNameOverride,
 	};
 }
 
@@ -375,9 +413,10 @@ function appendFormToFileName(fileName: string, formLabel?: string): string {
 
 function getAgentSteps(options: OrchestratorOptions): AgentStep[] {
 	const steps: AgentStep[] = [];
-	const searchFormName = `frm${options.entity}Search`;
-	const detailFormName = `frm${options.entity}Detail`;
-	const primaryFormName = options.formName || searchFormName;
+	const searchFormName = options.searchFormName ?? `frm${options.entity}Search`;
+	const detailFormName = options.detailFormName ?? `frm${options.entity}Detail`;
+	const primaryFormName = options.formName || detailFormName;
+	const useFormNameOverride = !!(options.searchFormName && options.detailFormName);
 
 	if (options.isSingleForm && options.formName) {
 		// For single forms, run the analyzer once with the specific form name
@@ -391,27 +430,48 @@ function getAgentSteps(options: OrchestratorOptions): AgentStep[] {
 			outputDir: options.formName,
 		});
 	} else {
-		// For standard Search/Detail pairs
-		steps.push(
-			{
-				name: "Form Structure Analyzer (Search)",
-				script: "form-structure-analyzer.ts",
-				description: "Extract search form UI components",
-				outputFile: appendFormToFileName("form-structure-search.json", searchFormName),
-				interactive: false,
-				extraArgs: ["--form-type", "Search"],
-				outputDir: searchFormName,
-			},
-			{
-				name: "Form Structure Analyzer (Detail)",
-				script: "form-structure-analyzer.ts",
-				description: "Extract detail form UI components",
-				outputFile: appendFormToFileName("form-structure-detail.json", detailFormName),
-				interactive: false,
-				extraArgs: ["--form-type", "Detail"],
-				outputDir: detailFormName,
-			}
-		);
+		// For Search/Detail pairs (standard or override)
+		const searchStep = useFormNameOverride
+			? {
+					name: `Form Structure Analyzer (${searchFormName})`,
+					script: "form-structure-analyzer.ts" as const,
+					description: `Extract search form UI components`,
+					outputFile: appendFormToFileName("form-structure-search.json", searchFormName),
+					interactive: false as const,
+					extraArgs: ["--form-name", searchFormName] as [string, string],
+					outputDir: searchFormName,
+				}
+			: {
+					name: "Form Structure Analyzer (Search)",
+					script: "form-structure-analyzer.ts" as const,
+					description: "Extract search form UI components",
+					outputFile: appendFormToFileName("form-structure-search.json", searchFormName),
+					interactive: false as const,
+					extraArgs: ["--form-type", "Search"] as [string, string],
+					outputDir: searchFormName,
+				};
+
+		const detailStep = useFormNameOverride
+			? {
+					name: `Form Structure Analyzer (${detailFormName})`,
+					script: "form-structure-analyzer.ts" as const,
+					description: `Extract detail form UI components`,
+					outputFile: appendFormToFileName("form-structure-detail.json", detailFormName),
+					interactive: false as const,
+					extraArgs: ["--form-name", detailFormName] as [string, string],
+					outputDir: detailFormName,
+				}
+			: {
+					name: "Form Structure Analyzer (Detail)",
+					script: "form-structure-analyzer.ts" as const,
+					description: "Extract detail form UI components",
+					outputFile: appendFormToFileName("form-structure-detail.json", detailFormName),
+					interactive: false as const,
+					extraArgs: ["--form-type", "Detail"] as [string, string],
+					outputDir: detailFormName,
+				};
+
+		steps.push(searchStep, detailStep);
 	}
 
 	// Common steps for all forms

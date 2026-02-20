@@ -27,6 +27,8 @@ export const parsedArgs = parseArgs({
 		"generate-templates-ui": { type: "boolean" },
 		"api-only": { type: "boolean" },
 		"ui-only": { type: "boolean" },
+		"search-form": { type: "string" },
+		"detail-form": { type: "string" },
 	},
 	strict: false,
 	allowPositionals: true,
@@ -74,6 +76,8 @@ export function buildClaudeFlags(
 		"generate-templates-ui",
 		"api-only",
 		"ui-only",
+		"search-form",
+		"detail-form",
 	];
 	const claudeFlags: ClaudeFlags = {};
 

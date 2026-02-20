@@ -1,0 +1,829 @@
+{
+  "businessObject": "Draft",
+  "baseClass": "DraftBase",
+  "namespace": "BargeOps.Onshore.BusinessLogic",
+  "properties": [
+    {
+      "name": "DraftID",
+      "type": "Int32",
+      "access": "ReadOnly",
+      "isPrimaryKey": true,
+      "isNullable": false,
+      "description": "Primary key identifier for the draft record"
+    },
+    {
+      "name": "Draft",
+      "type": "Decimal",
+      "access": "ReadWrite",
+      "isRequired": false,
+      "isNullable": true,
+      "precision": "0.001",
+      "roundingMethod": "Nearest",
+      "description": "Overall maximum draft value (automatically calculated from corner drafts)"
+    },
+    {
+      "name": "DraftFeet",
+      "type": "Int32",
+      "access": "ReadWrite",
+      "isNullable": true,
+      "description": "Feet component of overall draft"
+    },
+    {
+      "name": "DraftInches",
+      "type": "Int32",
+      "access": "ReadWrite",
+      "isNullable": true,
+      "description": "Inches component of overall draft"
+    },
+    {
+      "name": "DraftPortBow",
+      "type": "Decimal",
+      "access": "ReadWrite",
+      "isNullable": true,
+      "precision": "0.001",
+      "roundingMethod": "Nearest",
+      "description": "Draft measurement at port bow corner"
+    },
+    {
+      "name": "DraftPortBowFeet",
+      "type": "Int32",
+      "access": "ReadWrite",
+      "isNullable": true,
+      "description": "Feet component of port bow draft"
+    },
+    {
+      "name": "DraftPortBowInches",
+      "type": "Int32",
+      "access": "ReadWrite",
+      "isNullable": true,
+      "description": "Inches component of port bow draft"
+    },
+    {
+      "name": "DraftStarboardBow",
+      "type": "Decimal",
+      "access": "ReadWrite",
+      "isNullable": true,
+      "precision": "0.001",
+      "roundingMethod": "Nearest",
+      "description": "Draft measurement at starboard bow corner"
+    },
+    {
+      "name": "DraftStarboardBowFeet",
+      "type": "Int32",
+      "access": "ReadWrite",
+      "isNullable": true,
+      "description": "Feet component of starboard bow draft"
+    },
+    {
+      "name": "DraftStarboardBowInches",
+      "type": "Int32",
+      "access": "ReadWrite",
+      "isNullable": true,
+      "description": "Inches component of starboard bow draft"
+    },
+    {
+      "name": "DraftPortStern",
+      "type": "Decimal",
+      "access": "ReadWrite",
+      "isNullable": true,
+      "precision": "0.001",
+      "roundingMethod": "Nearest",
+      "description": "Draft measurement at port stern corner"
+    },
+    {
+      "name": "DraftPortSternFeet",
+      "type": "Int32",
+      "access": "ReadWrite",
+      "isNullable": true,
+      "description": "Feet component of port stern draft"
+    },
+    {
+      "name": "DraftPortSternInches",
+      "type": "Int32",
+      "access": "ReadWrite",
+      "isNullable": true,
+      "description": "Inches component of port stern draft"
+    },
+    {
+      "name": "DraftStarboardStern",
+      "type": "Decimal",
+      "access": "ReadWrite",
+      "isNullable": true,
+      "precision": "0.001",
+      "roundingMethod": "Nearest",
+      "description": "Draft measurement at starboard stern corner"
+    },
+    {
+      "name": "DraftStarboardSternFeet",
+      "type": "Int32",
+      "access": "ReadWrite",
+      "isNullable": true,
+      "description": "Feet component of starboard stern draft"
+    },
+    {
+      "name": "DraftStarboardSternInches",
+      "type": "Int32",
+      "access": "ReadWrite",
+      "isNullable": true,
+      "description": "Inches component of starboard stern draft"
+    },
+    {
+      "name": "DraftAverage",
+      "type": "Decimal",
+      "access": "ReadWrite",
+      "isNullable": true,
+      "precision": "0.001",
+      "roundingMethod": "Nearest",
+      "description": "Average of four corner drafts, calculated and rounded to nearest inch (only for Draft Survey events)"
+    },
+    {
+      "name": "DraftAverageFeet",
+      "type": "Int32",
+      "access": "ReadWrite",
+      "isNullable": true,
+      "description": "Feet component of average draft"
+    },
+    {
+      "name": "DraftAverageInches",
+      "type": "Int32",
+      "access": "ReadWrite",
+      "isNullable": true,
+      "description": "Inches component of average draft"
+    },
+    {
+      "name": "EstimatedCargoDeadweight",
+      "type": "Decimal",
+      "access": "ReadWrite",
+      "isNullable": true,
+      "format": "TwoDecimalPlaces",
+      "description": "Estimated cargo tonnage calculated from draft using barge series tables"
+    },
+    {
+      "name": "LightshipCorrection",
+      "type": "Decimal",
+      "access": "ReadWrite",
+      "isNullable": true,
+      "format": "TwoDecimalPlaces",
+      "description": "Lightship correction tonnage from opposing draft survey"
+    },
+    {
+      "name": "AdjustmentTons",
+      "type": "Decimal",
+      "access": "ReadWrite",
+      "isNullable": true,
+      "format": "TwoDecimalPlaces",
+      "description": "Manual tonnage adjustment value"
+    },
+    {
+      "name": "LoadUnloadTons",
+      "type": "Decimal",
+      "access": "ReadWrite",
+      "isNullable": true,
+      "format": "TwoDecimalPlaces",
+      "isCalculated": true,
+      "calculationFormula": "EstimatedCargoDeadweight - LightshipCorrection + AdjustmentTons",
+      "description": "Calculated final tonnage for load/unload operations"
+    },
+    {
+      "name": "ConvFesDraftID",
+      "type": "Int32",
+      "access": "ReadWrite",
+      "isNullable": true,
+      "description": "Conversion FES draft identifier"
+    },
+    {
+      "name": "IsVoidOnLoad",
+      "type": "Boolean",
+      "access": "ReadWrite",
+      "isNullable": false,
+      "isTransient": true,
+      "description": "Indicates if event is voided when form loads (used for UI control state)"
+    },
+    {
+      "name": "BargeSeriesID",
+      "type": "String",
+      "access": "ReadWrite",
+      "isNullable": true,
+      "isTransient": true,
+      "description": "Foreign key to BargeSeries for draft/tonnage calculations"
+    },
+    {
+      "name": "EventTypeEnumVal",
+      "type": "Lists.EventTypeList.EventTypes",
+      "access": "ReadWrite",
+      "isNullable": true,
+      "isTransient": true,
+      "description": "Type of event (Load, DraftSurvey, etc.) affects calculation logic"
+    },
+    {
+      "name": "LoadStatus",
+      "type": "String",
+      "access": "ReadWrite",
+      "isNullable": true,
+      "isTransient": true,
+      "description": "Load status from ticket event (Empty, Load, PartLoad)"
+    },
+    {
+      "name": "LoadStatusEnumVal",
+      "type": "Lists.ValidationList.LoadStatusType",
+      "access": "ReadOnly",
+      "isCalculated": true,
+      "description": "Parsed enum value of LoadStatus"
+    },
+    {
+      "name": "TicketEventID",
+      "type": "Int32",
+      "access": "ReadWrite",
+      "isNullable": false,
+      "isTransient": true,
+      "description": "Reference to associated ticket event"
+    },
+    {
+      "name": "TicketEvents",
+      "type": "TicketEvents",
+      "access": "ReadWrite",
+      "isNullable": false,
+      "isTransient": true,
+      "description": "Collection of all ticket events for finding prior draft surveys"
+    },
+    {
+      "name": "DraftSurveyEvents",
+      "type": "System.Collections.Generic.List<TicketEvent>",
+      "access": "ReadWrite",
+      "isNullable": true,
+      "isTransient": true,
+      "description": "Filtered list of non-voided draft survey events from ticket"
+    },
+    {
+      "name": "CoverType",
+      "type": "String",
+      "access": "Private",
+      "isNullable": true,
+      "isTransient": true,
+      "description": "Cover type from ticket event (affects weight calculations)"
+    },
+    {
+      "name": "DefaultCoverSubTypeID",
+      "type": "String",
+      "access": "Private",
+      "isNullable": true,
+      "isTransient": true,
+      "description": "Default cover sub type ID based on cover type"
+    },
+    {
+      "name": "CoverSubTypeID",
+      "type": "String",
+      "access": "Private",
+      "isNullable": true,
+      "isTransient": true,
+      "description": "Specific cover sub type from ticket event"
+    },
+    {
+      "name": "CoverConfig",
+      "type": "String",
+      "access": "Private",
+      "isNullable": true,
+      "isTransient": true,
+      "description": "Cover configuration (Open, Spread, Stacked)"
+    },
+    {
+      "name": "CoverWeightAdjustment",
+      "type": "Decimal",
+      "access": "Private",
+      "isNullable": false,
+      "isCalculated": true,
+      "isTransient": true,
+      "description": "Weight adjustment in tons for cover type/configuration"
+    }
+  ],
+  "businessRules": [
+    {
+      "ruleName": "DraftMaximumValue",
+      "property": "Draft",
+      "condition": "p_Draft <> String.Empty AndAlso (p_DraftPortBow <> String.Empty AndAlso CDec(p_DraftPortBow) > CDec(p_Draft)) OrElse (p_DraftPortStern <> String.Empty AndAlso CDec(p_DraftPortStern) > CDec(p_Draft)) OrElse (p_DraftStarboardBow <> String.Empty AndAlso CDec(p_DraftStarboardBow) > CDec(p_Draft)) OrElse (p_DraftStarboardStern <> String.Empty AndAlso CDec(p_DraftStarboardStern) > CDec(p_Draft))",
+      "message": "Overall draft must be >= the highest corner draft.",
+      "severity": "Error",
+      "context": "Always"
+    },
+    {
+      "ruleName": "DraftRangeValidation",
+      "property": "Draft",
+      "condition": "p_Draft <> String.Empty AndAlso (CType(p_Draft, Decimal) > 99.999 OrElse CType(p_Draft, Decimal) < 0.0)",
+      "message": "Draft must be between 0 and 99 ft 11 in",
+      "severity": "Error",
+      "context": "Always"
+    },
+    {
+      "ruleName": "DraftInchesRange",
+      "property": "DraftInches",
+      "condition": "DraftInches <> String.Empty AndAlso (CInt(DraftInches) < 0 OrElse CInt(DraftInches) > 11)",
+      "message": "Draft Inches must be between 0 and 11.",
+      "severity": "Error",
+      "context": "Always"
+    },
+    {
+      "ruleName": "DraftAverageRangeValidation",
+      "property": "DraftAverage",
+      "condition": "(_IsFreightActive OrElse _IsTowingActive) AndAlso (Not String.IsNullOrEmpty(p_DraftAverage) AndAlso ((CType(p_DraftAverage, Decimal) > 99.999) OrElse (CType(p_DraftAverage, Decimal) < 0.0)))",
+      "message": "Average Draft must be between 0 and 99 ft 11 in",
+      "severity": "Error",
+      "context": "When Freight or Towing license is active"
+    },
+    {
+      "ruleName": "DraftAverageInchesRange",
+      "property": "DraftAverageInches",
+      "condition": "(_IsFreightActive OrElse _IsTowingActive) AndAlso (DraftAverageInches <> String.Empty AndAlso (CInt(DraftAverageInches) < 0 OrElse CInt(DraftAverageInches) > 11))",
+      "message": "Average Draft Inches must be between 0 and 11.",
+      "severity": "Error",
+      "context": "When Freight or Towing license is active"
+    },
+    {
+      "ruleName": "DraftPortBowRangeValidation",
+      "property": "DraftPortBow",
+      "condition": "p_DraftPortBow <> String.Empty AndAlso (CType(p_DraftPortBow, Decimal) > 99.999 OrElse CType(p_DraftPortBow, Decimal) < 0.0)",
+      "message": "Draft Port Bow must be between 0 and 99 ft 11 in",
+      "severity": "Error",
+      "context": "Always"
+    },
+    {
+      "ruleName": "DraftPortBowInchesRange",
+      "property": "DraftPortBowInches",
+      "condition": "DraftPortBowInches <> String.Empty AndAlso (CInt(DraftPortBowInches) < 0 OrElse CInt(DraftPortBowInches) > 11)",
+      "message": "Draft Port Bow Inches must be between 0 and 11.",
+      "severity": "Error",
+      "context": "Always"
+    },
+    {
+      "ruleName": "DraftStarboardBowRangeValidation",
+      "property": "DraftStarboardBow",
+      "condition": "p_DraftStarboardBow <> String.Empty AndAlso (CType(p_DraftStarboardBow, Decimal) > 99.999 OrElse CType(p_DraftStarboardBow, Decimal) < 0.0)",
+      "message": "Draft Starboard Bow must be between 0 and 99 ft 11 in",
+      "severity": "Error",
+      "context": "Always"
+    },
+    {
+      "ruleName": "DraftStarboardBowInchesRange",
+      "property": "DraftStarboardBowInches",
+      "condition": "DraftStarboardBowInches <> String.Empty AndAlso (CInt(DraftStarboardBowInches) < 0 OrElse CInt(DraftStarboardBowInches) > 11)",
+      "message": "Draft Starboard Bow Inches must be between 0 and 11.",
+      "severity": "Error",
+      "context": "Always"
+    },
+    {
+      "ruleName": "DraftPortSternRangeValidation",
+      "property": "DraftPortStern",
+      "condition": "p_DraftPortStern <> String.Empty AndAlso (CType(p_DraftPortStern, Decimal) > 99.999 OrElse CType(p_DraftPortStern, Decimal) < 0.0)",
+      "message": "Draft Port Stern must be between 0 and 99 ft 11 in",
+      "severity": "Error",
+      "context": "Always"
+    },
+    {
+      "ruleName": "DraftPortSternInchesRange",
+      "property": "DraftPortSternInches",
+      "condition": "DraftPortSternInches <> String.Empty AndAlso (CInt(DraftPortSternInches) < 0 OrElse CInt(DraftPortSternInches) > 11)",
+      "message": "Draft Port Stern Inches must be between 0 and 11.",
+      "severity": "Error",
+      "context": "Always"
+    },
+    {
+      "ruleName": "DraftStarboardSternRangeValidation",
+      "property": "DraftStarboardStern",
+      "condition": "p_DraftStarboardStern <> String.Empty AndAlso (CType(p_DraftStarboardStern, Decimal) > 99.999 OrElse CType(p_DraftStarboardStern, Decimal) < 0.0)",
+      "message": "Draft Starboard Stern must be between 0 and 99 ft 11 in",
+      "severity": "Error",
+      "context": "Always"
+    },
+    {
+      "ruleName": "DraftStarboardSternInchesRange",
+      "property": "DraftStarboardSternInches",
+      "condition": "DraftStarboardSternInches <> String.Empty AndAlso (CInt(DraftStarboardSternInches) < 0 OrElse CInt(DraftStarboardSternInches) > 11)",
+      "message": "Draft Starboard Stern Inches must be between 0 and 11.",
+      "severity": "Error",
+      "context": "Always"
+    }
+  ],
+  "calculatedFields": [
+    {
+      "name": "Draft",
+      "calculationMethod": "MaxDraft",
+      "triggers": ["DraftPortBow", "DraftStarboardBow", "DraftPortStern", "DraftStarboardStern"],
+      "description": "Automatically set to maximum of four corner drafts when any corner draft changes"
+    },
+    {
+      "name": "DraftAverage",
+      "calculationMethod": "CalculateAverageDraft",
+      "triggers": ["DraftPortBow", "DraftStarboardBow", "DraftPortStern", "DraftStarboardStern", "EventTypeEnumVal"],
+      "description": "Average of four corner drafts, rounded to nearest inch (rounding up at 0.5), only calculated for Draft Survey events",
+      "notes": "Converts to inches for precision, averages, then rounds to nearest inch using MidpointRounding.AwayFromZero"
+    },
+    {
+      "name": "EstimatedCargoDeadweight",
+      "calculationMethod": "CalculateEstimatedCargoDeadweightAndLightshipCorrection",
+      "triggers": ["DraftAverage", "LoadStatus"],
+      "description": "For Load/PartLoad: tonnage from draft tables using average draft. For Empty: tonnage from most recent Load/PartLoad draft survey",
+      "dependsOn": ["BargeSeries.BargeSeriesDrafts"]
+    },
+    {
+      "name": "LightshipCorrection",
+      "calculationMethod": "CalculateEstimatedCargoDeadweightAndLightshipCorrection",
+      "triggers": ["DraftAverage", "LoadStatus"],
+      "description": "For Load/PartLoad: tonnage from most recent Empty draft survey. For Empty: tonnage from current average draft",
+      "dependsOn": ["BargeSeries.BargeSeriesDrafts"]
+    },
+    {
+      "name": "LoadUnloadTons",
+      "calculationMethod": "CalculateLoadUnloadTons",
+      "triggers": ["EstimatedCargoDeadweight", "LightshipCorrection", "AdjustmentTons"],
+      "formula": "EstimatedCargoDeadweight - LightshipCorrection + AdjustmentTons",
+      "description": "Final calculated tonnage for draft survey events"
+    },
+    {
+      "name": "CoverWeightAdjustment",
+      "calculationMethod": "CalculateCoverWeightAdjustment",
+      "triggers": ["CoverType", "CoverSubTypeID", "CoverConfig", "EventTypeEnumVal"],
+      "description": "Weight adjustment for cover: negative for Draft Survey events (subtract weight), positive for Load events (add weight). Only applies when CoverType != 'OT' and CoverConfig is 'Stacked' or 'Spread'"
+    }
+  ],
+  "methods": {
+    "factory": [
+      {
+        "name": "NewDraft",
+        "returnType": "Draft",
+        "parameters": [
+          "brgDraftPortBow As String",
+          "brgDraftPortStern As String",
+          "brgDraftStarboardBow As String",
+          "brgDraftStarboardStern As String",
+          "isVoidedOnLoad As Boolean",
+          "brgDraftFeet As String = -1",
+          "brgDraftInches As String = -1",
+          "evntTypeEnumVal As Lists.EventTypeList.EventTypes = Invalid",
+          "adjstmntTons As String = \"\"",
+          "brgSeriesID As String = \"\"",
+          "tcktEventID As Integer = 0",
+          "loadStatusDraftSurvey As String = \"\"",
+          "tcktEvents As TicketEvents = Nothing"
+        ],
+        "description": "Creates new parent Draft instance with all required fields for draft survey calculations"
+      },
+      {
+        "name": "NewDraftAsChild",
+        "returnType": "Draft",
+        "parameters": [
+          "brgDraftPortBow As String",
+          "brgDraftPortStern As String",
+          "brgDraftStarboardBow As String",
+          "brgDraftStarboardStern As String",
+          "brgDraftFeet As String",
+          "brgDraftInches As String",
+          "isVoidedOnLoad As Boolean",
+          "evntTypeEnumVal As Lists.EventTypeList.EventTypes = Invalid",
+          "adjstmntTons As String = \"\"",
+          "brgSeriesID As String = \"\"",
+          "tcktEventID As Integer = 0",
+          "loadStatusDraftSurvey As String = \"\"",
+          "tcktEvents As TicketEvents = Nothing"
+        ],
+        "description": "Creates new child Draft instance (used within parent collections)"
+      }
+    ],
+    "businessLogic": [
+      {
+        "name": "CalculateDraftFromTonnage",
+        "returnType": "String",
+        "scope": "Shared",
+        "parameters": [
+          "evntTypeEnumVal As Lists.EventTypeList.EventTypes",
+          "bargeSeriesID As String",
+          "tonnage As String",
+          "coverType As String",
+          "coverSubTypeID As String",
+          "coverConfig As String"
+        ],
+        "description": "Converts tonnage to draft feet/inches using BargeSeries draft tables, accounting for cover weight. For Load events, adds cover weight before lookup. Uses interpolation between table values."
+      },
+      {
+        "name": "CalculateAverageDraft",
+        "returnType": "String",
+        "scope": "Private",
+        "parameters": [],
+        "description": "Calculates average of four corner drafts by converting to inches, averaging, then rounding to nearest inch (MidpointRounding.AwayFromZero). Only calculates for Draft Survey events, returns empty string otherwise."
+      },
+      {
+        "name": "CalculateTonnageFromAvgDraft",
+        "returnType": "String",
+        "scope": "Private",
+        "parameters": [
+          "draft As String",
+          "priorOpposingDraftSurveyEvent As TicketEvent"
+        ],
+        "description": "Looks up tonnage from BargeSeries draft tables using average draft feet/inches. Accounts for cover weight adjustment. If priorEvent is provided, uses that event's cover settings."
+      },
+      {
+        "name": "CalculateLoadUnloadTons",
+        "returnType": "String",
+        "scope": "Private",
+        "parameters": [],
+        "description": "Calculates final tonnage: EstimatedCargoDeadweight - LightshipCorrection + AdjustmentTons. Only for Draft Survey events."
+      },
+      {
+        "name": "CalculateEstimatedCargoDeadweightAndLightshipCorrection",
+        "returnType": "void",
+        "scope": "Private",
+        "parameters": [],
+        "description": "Complex calculation based on LoadStatus: For Empty events, EstimatedCargoDeadweight comes from prior Load/PartLoad survey, LightshipCorrection from current draft. For Load/PartLoad, EstimatedCargoDeadweight from current draft, LightshipCorrection from prior Empty survey."
+      },
+      {
+        "name": "CalculateCoverWeightAdjustment",
+        "returnType": "Decimal",
+        "scope": "Private Shared",
+        "parameters": [
+          "evntTypeEnumVal As Lists.EventTypeList.EventTypes",
+          "coverType As String",
+          "coverSubTypeID As String",
+          "defaultCoverSubTypeID As String",
+          "coverConfig As String"
+        ],
+        "description": "Calculates cover weight adjustment in tons. Returns negative value for Draft Survey (subtract weight), positive for Load (add weight). Only applies when CoverType != 'OT' and CoverConfig is 'Stacked' or 'Spread'. Uses CoverSubType weight lookup."
+      },
+      {
+        "name": "MaxDraft",
+        "returnType": "String",
+        "scope": "Private",
+        "parameters": [],
+        "description": "Returns the maximum value from the four corner drafts. Used to auto-set overall Draft property."
+      },
+      {
+        "name": "PriorOpposingDraftSurveyEvent",
+        "returnType": "TicketEvent",
+        "scope": "Private",
+        "parameters": [],
+        "description": "Finds the most recent draft survey event with opposite load status (Empty vs Load/PartLoad) that occurred before current event."
+      },
+      {
+        "name": "FindPriorOpposingDraftSurveyEvent",
+        "returnType": "TicketEvent",
+        "scope": "Private",
+        "parameters": [
+          "curEventCompleteDateTime As String"
+        ],
+        "description": "Searches DraftSurveyEvents collection for most recent opposing load status event before specified date/time."
+      },
+      {
+        "name": "IsOppositeLoadStatus",
+        "returnType": "Boolean",
+        "scope": "Private",
+        "parameters": [
+          "tcktEventToCompare As TicketEvent"
+        ],
+        "description": "Determines if compared event has opposite load status (Empty vs Load/PartLoad)"
+      },
+      {
+        "name": "BuildBargeSeriesDraftsDictionary",
+        "returnType": "System.Collections.Generic.SortedDictionary(Of Integer, BargeSeriesDraft)",
+        "scope": "Private Shared",
+        "parameters": [
+          "brgSeriesDrafts As BargeSeriesDrafts"
+        ],
+        "description": "Creates sorted dictionary keyed by draft feet for efficient tonnage lookups"
+      },
+      {
+        "name": "BuildDraftSurveyTicketEventsDictionary",
+        "returnType": "System.Collections.Generic.List(Of TicketEvent)",
+        "scope": "Private",
+        "parameters": [
+          "tcktEvents As TicketEvents"
+        ],
+        "description": "Filters ticket events to only non-voided Draft Survey events excluding current event"
+      },
+      {
+        "name": "FoundLowerAndUpper",
+        "returnType": "Boolean",
+        "scope": "Private Shared",
+        "parameters": [
+          "tons As Decimal",
+          "lower As BargeSeriesDraft",
+          "upper As BargeSeriesDraft"
+        ],
+        "description": "Determines if tonnage value falls between two BargeSeries draft table rows"
+      },
+      {
+        "name": "FirstNonNullTons",
+        "returnType": "String",
+        "scope": "Private Shared",
+        "parameters": [
+          "brgSeriesDraft As BargeSeriesDraft"
+        ],
+        "description": "Finds first non-null tonnage value across all inch columns (Tons00-Tons11)"
+      },
+      {
+        "name": "InterpolateInches",
+        "returnType": "Boolean",
+        "scope": "Private Shared",
+        "parameters": [
+          "tons As Decimal",
+          "lower As BargeSeriesDraft",
+          "upper As BargeSeriesDraft",
+          "feet As String (ByRef)",
+          "inches As String (ByRef)"
+        ],
+        "description": "Finds draft feet/inches by interpolating tonnage within BargeSeries draft table row, rounding up to next whole inch"
+      },
+      {
+        "name": "IsBetween",
+        "returnType": "Boolean",
+        "scope": "Private Shared",
+        "parameters": [
+          "tons As Decimal",
+          "lowerTons As String",
+          "upperTons As String"
+        ],
+        "description": "Checks if tonnage is between two values, using > (not >=) for lower bound to always round up"
+      }
+    ],
+    "initialization": [
+      {
+        "name": "Initialize",
+        "returnType": "void",
+        "description": "Initializes object with default values, sets display names for validation messages, initializes license flags (_IsFreightActive, _IsTowingActive)"
+      }
+    ],
+    "validation": [
+      {
+        "name": "CheckBusinessRules",
+        "returnType": "void",
+        "parameters": [
+          "PropertyName As String"
+        ],
+        "description": "Validates all draft range rules (0-99.999), inch ranges (0-11), and ensures overall draft >= maximum corner draft"
+      }
+    ]
+  },
+  "relationships": [
+    {
+      "property": "BargeSeriesID",
+      "relatedEntity": "BargeSeries",
+      "type": "ManyToOne",
+      "description": "References BargeSeries containing draft/tonnage conversion tables (BargeSeriesDrafts collection)"
+    },
+    {
+      "property": "TicketEvents",
+      "relatedEntity": "TicketEvents",
+      "type": "OneToMany",
+      "description": "Collection of all ticket events used to find prior opposing draft surveys"
+    },
+    {
+      "property": "TicketEventID",
+      "relatedEntity": "TicketEvent",
+      "type": "ManyToOne",
+      "description": "Reference to current ticket event for cover type/configuration"
+    }
+  ],
+  "initialization": {
+    "method": "Initialize",
+    "defaults": [
+      {
+        "property": "DraftID",
+        "value": "0"
+      },
+      {
+        "property": "All Draft Properties",
+        "value": "String.Empty"
+      },
+      {
+        "property": "_EventTypeEnumVal",
+        "value": "Nothing"
+      },
+      {
+        "property": "_IsFreightActive",
+        "value": "LicenseList(Licenses.LicenseComponent.Freight).Active"
+      },
+      {
+        "property": "_IsTowingActive",
+        "value": "LicenseList(Licenses.LicenseComponent.Towing).Active"
+      },
+      {
+        "property": "_TicketEvents",
+        "value": "TicketEvents.NewTicketEvents"
+      },
+      {
+        "property": "CoverType/SubType/Config",
+        "value": "String.Empty"
+      }
+    ]
+  },
+  "storedProcedures": {
+    "fetch": "DraftSelect",
+    "fetchAll": "DraftsSelect",
+    "insert": "DraftInsert",
+    "update": "DraftUpdate",
+    "delete": "DraftDelete"
+  },
+  "modernEquivalents": {
+    "validation": {
+      "framework": "FluentValidation",
+      "examples": [
+        {
+          "legacy": "BrokenRules.Assert(p_dispDraft, p_dispDraft & cpropDraftRangeDesc, (p_Draft <> String.Empty AndAlso (CType(p_Draft, Decimal) > 99.999 OrElse CType(p_Draft, Decimal) < 0.0)))",
+          "modern": "RuleFor(x => x.Draft).InclusiveBetween(0m, 99.999m).When(x => !string.IsNullOrEmpty(x.Draft)).WithMessage(\"Draft must be between 0 and 99 ft 11 in\")"
+        },
+        {
+          "legacy": "BrokenRules.Assert(p_dispDraftInches, p_dispDraftInches & cpropDraftInchesDesc, (DraftInches <> String.Empty AndAlso (CInt(DraftInches) < 0 OrElse CInt(DraftInches) > 11)))",
+          "modern": "RuleFor(x => x.DraftInches).InclusiveBetween(0, 11).When(x => !string.IsNullOrEmpty(x.DraftInches)).WithMessage(\"Draft Inches must be between 0 and 11.\")"
+        },
+        {
+          "legacy": "BrokenRules.Assert(p_dispDraft & \"MAX\", cPropMaxDraft, isInvalid)",
+          "modern": "RuleFor(x => x.Draft).Must((model, draft) => IsMaximumOfCorners(model)).When(x => !string.IsNullOrEmpty(x.Draft)).WithMessage(\"Overall draft must be >= the highest corner draft.\")"
+        }
+      ]
+    },
+    "calculations": {
+      "framework": "Domain Services",
+      "notes": "Complex calculations like CalculateDraftFromTonnage, CalculateTonnageFromAvgDraft should be moved to IDraftCalculationService with methods like CalculateDraftFromTonnage(bargeSeriesId, tonnage, coverSettings), CalculateTonnageFromDraft(bargeSeriesId, averageDraft, coverSettings)"
+    },
+    "dataAnnotations": {
+      "examples": [
+        {
+          "property": "Draft",
+          "annotation": "[Range(0, 99.999)]"
+        },
+        {
+          "property": "DraftInches",
+          "annotation": "[Range(0, 11)]"
+        }
+      ]
+    }
+  },
+  "complexBusinessLogic": {
+    "draftSurveyCalculations": {
+      "description": "Bi-directional draft-tonnage conversion using BargeSeries lookup tables",
+      "components": [
+        {
+          "name": "Tonnage to Draft",
+          "method": "CalculateDraftFromTonnage",
+          "steps": [
+            "Adjust tonnage for cover weight (add for Load events)",
+            "Find BargeSeries draft table rows where tonnage falls between",
+            "Interpolate to find exact feet/inches",
+            "Always round up to next whole inch"
+          ]
+        },
+        {
+          "name": "Draft to Tonnage",
+          "method": "CalculateTonnageFromAvgDraft",
+          "steps": [
+            "Convert average draft to feet/inches",
+            "Lookup tonnage in BargeSeries table for exact feet/inch combination",
+            "Adjust for cover weight (subtract for Draft Survey events)"
+          ]
+        }
+      ]
+    },
+    "loadStatusLogic": {
+      "description": "Different calculation paths based on Empty vs Load/PartLoad status",
+      "rules": [
+        {
+          "loadStatus": "Empty",
+          "estimatedCargoDeadweight": "Tonnage from most recent Load/PartLoad draft survey on same ticket",
+          "lightshipCorrection": "Tonnage calculated from current average draft"
+        },
+        {
+          "loadStatus": "Load or PartLoad",
+          "estimatedCargoDeadweight": "Tonnage calculated from current average draft",
+          "lightshipCorrection": "Tonnage from most recent Empty draft survey on same ticket"
+        }
+      ]
+    },
+    "coverWeightAdjustment": {
+      "description": "Cover weight affects tonnage calculations differently for Load vs Draft Survey",
+      "rules": [
+        "Only applies when CoverType != 'OT' and CoverConfig is 'Stacked' or 'Spread'",
+        "Uses CoverSubTypeID weight, or default CoverSubType if not specified",
+        "For Draft Survey events: subtract cover weight from calculated tonnage",
+        "For Load events: add cover weight to tonnage before draft calculation"
+      ]
+    },
+    "priorEventLookup": {
+      "description": "Finding prior opposing draft survey events",
+      "rules": [
+        "Search non-voided Draft Survey events excluding current event",
+        "For Empty events: find most recent Load/PartLoad event with CompleteDateTime < current",
+        "For Load/PartLoad events: find most recent Empty event with CompleteDateTime <= current",
+        "Use <= for Load/PartLoad comparison, < for Empty comparison"
+      ]
+    }
+  },
+  "implementationNotes": [
+    "Draft values use Decimal type with 0.001 precision and Nearest rounding",
+    "Feet/inches properties are synchronized bidirectionally with decimal draft values",
+    "Corner draft changes automatically recalculate overall Draft (maximum) and DraftAverage",
+    "DraftAverage triggers EstimatedCargoDeadweight/LightshipCorrection recalculation",
+    "Tonnage changes trigger LoadUnloadTons recalculation",
+    "All draft calculations only occur for Draft Survey events (EventTypeEnumVal check)",
+    "License flags (_IsFreightActive, _IsTowingActive) control whether average draft rules apply",
+    "Transient properties (IsVoidOnLoad, BargeSeriesID, etc.) are not persisted to database",
+    "BargeSeries draft tables store tonnage values for each foot (0-99) and inch (0-11) combination",
+    "Cover weight calculations use static constants for performance",
+    "Interpolation always rounds up to next inch to be conservative on draft estimation"
+  ]
+}

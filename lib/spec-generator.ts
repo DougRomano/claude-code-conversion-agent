@@ -30,6 +30,8 @@ interface MasterPlanData {
 	features?: string[];
 	complexity?: string;
 	estimatedEffort?: string;
+	fileName?: string;
+	rawContent?: string;
 }
 
 interface Gap {
@@ -102,7 +104,12 @@ async function loadMasterPlan(entity: string, outputPath: string): Promise<Maste
 		if (fs.existsSync(filePath)) {
 			try {
 				const content = fs.readFileSync(filePath, "utf-8");
-				return parseMasterPlan(content, entity);
+				const parsed = parseMasterPlan(content, entity);
+				return {
+					...parsed,
+					fileName,
+					rawContent: content,
+				};
 			} catch (error) {
 				console.warn(`Warning: Could not read master plan ${fileName}: ${error}`);
 				return null;
@@ -123,8 +130,6 @@ async function loadAllMarkdownFiles(entity: string, outputPath: string): Promise
 		return markdownFiles;
 	}
 
-	// Get all .md files in the output directory
-	const files = fs.readdirSync(outputPath);
 	const masterPlanPatterns = [
 		new RegExp(`${entity}_CONVERSION_MASTER_PLAN\\.md$`, "i"),
 		new RegExp(`${entity.toUpperCase()}_CONVERSION_MASTER_PLAN\\.md$`, "i"),
@@ -132,20 +137,38 @@ async function loadAllMarkdownFiles(entity: string, outputPath: string): Promise
 		new RegExp(`${entity}ConversionMasterPlan\\.md$`, "i"),
 	];
 
-	for (const file of files) {
-		if (file.endsWith(".md")) {
-			// Skip master plan files (they're handled separately)
-			const isMasterPlan = masterPlanPatterns.some(pattern => pattern.test(file));
+	const stack = [outputPath];
+	while (stack.length > 0) {
+		const currentDir = stack.pop();
+		if (!currentDir) {
+			continue;
+		}
+
+		const entries = fs.readdirSync(currentDir);
+		for (const entry of entries) {
+			const entryPath = path.join(currentDir, entry);
+			const stats = fs.statSync(entryPath);
+
+			if (stats.isDirectory()) {
+				stack.push(entryPath);
+				continue;
+			}
+
+			if (!entry.endsWith(".md")) {
+				continue;
+			}
+
+			const isMasterPlan = masterPlanPatterns.some(pattern => pattern.test(entry));
 			if (isMasterPlan) {
 				continue;
 			}
 
-			const filePath = path.join(outputPath, file);
 			try {
-				const content = fs.readFileSync(filePath, "utf-8");
-				markdownFiles.push({ fileName: file, content });
+				const content = fs.readFileSync(entryPath, "utf-8");
+				const relativeName = path.relative(outputPath, entryPath).replace(/\\/g, "/");
+				markdownFiles.push({ fileName: relativeName, content });
 			} catch (error) {
-				console.warn(`Warning: Could not read markdown file ${file}: ${error}`);
+				console.warn(`Warning: Could not read markdown file ${entry}: ${error}`);
 			}
 		}
 	}
@@ -330,7 +353,7 @@ function generateSpecContent(
 	gaps: Gap[] = [],
 	additionalMarkdownFiles: Array<{ fileName: string; content: string }> = []
 ): string {
-	const { entity, businessLogic, tabs, relatedEntities, validation, security, dataAccess, formStructureSearch } =
+	const { entity, businessLogic, tabs, relatedEntities, validation, security, dataAccess, formStructureSearch, formStructureDetail, workflow } =
 		data;
 
 	const properties = businessLogic?.properties || [];
@@ -340,16 +363,24 @@ function generateSpecContent(
 	const validationRules = validation?.formValidation || [];
 	const securityInfo = security || {};
 	const dataAccessInfo = dataAccess || {};
-	const gridColumns = formStructureSearch?.grid?.columns || [];
+	const gridColumns = formStructureSearch?.grid?.columns || formStructureSearch?.grids?.[0]?.columns || [];
+	const searchCriteriaControls = formStructureSearch?.controls?.filter((c: any) => c.category === "SearchCriteria") || [];
+	const searchButtons = formStructureSearch?.buttons || [];
+	const searchEvents = formStructureSearch?.eventHandlers || {};
+	const detailSections = formStructureDetail?.formSections || [];
+	const detailSharedControls = formStructureDetail?.sharedControls?.controls || [];
+	const detailBusinessRules = formStructureDetail?.businessRules || {};
+	const workflowItems = workflow?.primaryWorkflows || [];
 
 	const date = new Date().toISOString().split("T")[0];
+	const hasSearchDetail = Boolean(formStructureSearch) && Boolean(formStructureDetail);
 
 	return `# Specification: ${entity} Conversion
 
 **Generated:** ${date}
 **Analysis Source:** ClaudeOnshoreConversionAgent
 **Forms Analyzed:**
-${tabList.length > 0 ? `- frm${entity}Search.vb\n- frm${entity}Detail.vb` : `- frm${entity}.vb`}
+${hasSearchDetail ? `- frm${entity}Search.vb\n- frm${entity}Detail.vb` : `- frm${entity}.vb`}
 
 **Business Object:** ${entity}.vb
 
@@ -373,6 +404,67 @@ ${tabList.length > 0 ? `- [x] Detail form with ${tabList.length} tabs` : "- [x] 
 - Legacy VB.NET code modifications
 - Database schema changes
 - Stored procedure rewrites (reference only)
+
+---
+
+## Legacy Form Analysis
+
+${formStructureSearch ? `
+### Search Form (frm${entity}Search)
+
+- **Title:** ${formStructureSearch.formTitle || "TBD"}
+- **SubSystem:** ${formStructureSearch.subSystem || "TBD"}
+- **Unique Identifier:** ${formStructureSearch.uniqueIdentifier || "TBD"}
+
+**Search Criteria Controls:**
+${searchCriteriaControls.length > 0 ? searchCriteriaControls.map((control: any) =>
+	`- ${control.label || control.name} (${control.type || "Control"})${control.required ? " - Required" : ""}`
+).join("\n") : "- None detected"}
+
+**Search Buttons:**
+${searchButtons.length > 0 ? searchButtons.map((button: any) =>
+	`- ${button.text || button.name} (${button.buttonType || button.type || "Button"}) - ${button.action || "Action TBD"}`
+).join("\n") : "- None detected"}
+
+**Grid Columns:**
+${gridColumns.length > 0 ? gridColumns.map((column: any) =>
+	`- ${column.header || column.key} (${column.dataType || "String"})${column.sortable ? ", sortable" : ""}${column.filterable ? ", filterable" : ""}`
+).join("\n") : "- None detected"}
+
+**Notable Events:**
+${Object.keys(searchEvents).length > 0 ? Object.entries(searchEvents).map(([key, value]: [string, any]) =>
+	`- ${key}: ${value.purpose || value.description || "Event handling"}`
+).join("\n") : "- None detected"}
+` : ""}
+
+${formStructureDetail ? `
+### Detail Form (frm${entity}Detail)
+
+- **Title:** ${formStructureDetail.formTitle || "TBD"}
+- **Layout Type:** ${formStructureDetail.layoutType || "TBD"}
+
+**Sections:**
+${detailSections.length > 0 ? detailSections.map((section: any) => {
+	const controlList = (section.controls || []).map((control: any) => control.label || control.name).filter(Boolean);
+	const controlsText = controlList.length > 0 ? ` (${controlList.join(", ")})` : "";
+	return `- ${section.name}${controlsText}`;
+}).join("\n") : "- None detected"}
+
+**Shared Controls:**
+${detailSharedControls.length > 0 ? detailSharedControls.map((control: any) =>
+	`- ${control.text || control.name} (${control.type || "Control"}) - ${control.action || "Action TBD"}`
+).join("\n") : "- None detected"}
+
+**Detail Business Rules:**
+${detailBusinessRules.crossFieldValidation?.length ? detailBusinessRules.crossFieldValidation.map((rule: any) =>
+	`- ${rule.rule}: ${rule.message || rule.condition}`
+).join("\n") : "- None detected"}
+` : ""}
+
+${workflowItems.length > 0 ? `
+### Workflow Summary
+${workflowItems.map((item: any) => `- **${item.name}**: ${item.description || item.userStory || "Workflow description"}`).join("\n")}
+` : ""}
 
 ---
 
@@ -734,6 +826,7 @@ ${masterPlan ? `
 
 **Master Plan Status:** ✅ Found and reviewed
 
+${masterPlan.fileName ? `**Master Plan File:** \`${masterPlan.fileName}\`` : ""}
 ${masterPlan.complexity ? `**Complexity:** ${masterPlan.complexity}` : ""}
 ${masterPlan.estimatedEffort ? `**Estimated Effort:** ${masterPlan.estimatedEffort}` : ""}
 
@@ -768,6 +861,12 @@ ${gaps.filter(g => g.severity === "high").map((gap, idx) => `${idx + 1}. ${gap.d
 
 **Note:** This gaps analysis compares the master plan document against the analysis data generated by the orchestrator. 
 Any discrepancies should be reviewed and resolved before implementation begins.
+
+${masterPlan.rawContent ? `
+### Master Plan Document
+
+${masterPlan.rawContent}
+` : ""}
 ` : `
 ---
 
