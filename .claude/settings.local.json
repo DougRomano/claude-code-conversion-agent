@@ -16,7 +16,12 @@
       "Bash(bun add prompts @types/prompts diff)",
       "Bash(dotnet build:*)",
       "Bash(find:*)",
-      "Bash(touch:*)"
+      "Bash(touch:*)",
+      "Bash(git -C /c/source/agents/ClaudeOnshoreConversionAgent status)",
+      "Bash(git -C /c/source/agents/ClaudeOnshoreConversionAgent log --oneline -5)",
+      "Bash(git -C /c/source/agents/ClaudeOnshoreConversionAgent diff agents/orchestrator.ts agents/spec-regenerator.ts lib/flags.ts lib/spec-generator.ts)",
+      "Bash(git -C /c/source/agents/ClaudeOnshoreConversionAgent add:*)",
+      "Bash(git -C:*)"
     ],
     "deny": [],
     "ask": [],
