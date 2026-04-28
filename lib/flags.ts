@@ -17,10 +17,18 @@ export const parsedArgs = parseArgs({
 		"form-name": { type: "string" },
 		"form-type": { type: "string" },
 		output: { type: "string", short: "o" },
+		"output-file": { type: "string" },
 		"skip-steps": { type: "string" },
 		resume: { type: "boolean" },
 		"rerun-failed": { type: "boolean" },
 		"dry-run": { type: "boolean" },
+		"generate-templates": { type: "boolean" },
+		"generate-templates-api": { type: "boolean" },
+		"generate-templates-ui": { type: "boolean" },
+		"api-only": { type: "boolean" },
+		"ui-only": { type: "boolean" },
+		"search-form": { type: "string" },
+		"detail-form": { type: "string" },
 	},
 	strict: false,
 	allowPositionals: true,
@@ -53,7 +61,24 @@ export function buildClaudeFlags(
 	const merged = { ...baseFlags, ...userFlags };
 
 	// Filter out custom agent-specific flags that shouldn't be passed to Claude
-	const customFlags = ["entity", "form-name", "form-type", "output", "skip-steps", "resume", "rerun-failed"];
+	const customFlags = [
+		"entity",
+		"form-name",
+		"form-type",
+		"output",
+		"output-file",
+		"skip-steps",
+		"resume",
+		"rerun-failed",
+		"dry-run",
+		"generate-templates",
+		"generate-templates-api",
+		"generate-templates-ui",
+		"api-only",
+		"ui-only",
+		"search-form",
+		"detail-form",
+	];
 	const claudeFlags: ClaudeFlags = {};
 
 	for (const [key, value] of Object.entries(merged)) {

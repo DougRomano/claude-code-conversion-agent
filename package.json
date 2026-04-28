@@ -10,6 +10,9 @@
 		"analyze-data": "bun run agents/data-access-analyzer.ts",
 		"analyze-security": "bun run agents/security-extractor.ts",
 		"generate-template": "bun run agents/conversion-template-generator.ts",
+		"generate-template-api": "bun run agents/conversion-template-generator-api.ts",
+		"generate-template-ui": "bun run agents/conversion-template-generator-ui.ts",
+		"generate-templates": "bun run agents/conversion-template-generator.ts",
 		"deploy-templates": "bun run scripts/deploy-templates.ts",
 		"entity-convert": "bun run agents/entity-converter.ts",
 		"viewmodel-create": "bun run agents/viewmodel-creator.ts",
@@ -19,9 +22,9 @@
 		"gen-assets": "bun scripts/gen-assets.ts",
 		"lint": "biome check --write ./agents",
 		"format": "biome format --write ./agents",
-		"check": "biome check ./agents"
-		,
-		"barge-master-plan": "bun run scripts/generate-barge-master-plan.ts"
+		"check": "biome check ./agents",
+		"barge-master-plan": "bun run scripts/generate-barge-master-plan.ts",
+		"regenerate-spec": "bun run agents/spec-regenerator.ts"
 	},
 	"keywords": [
 		"conversion",
@@ -37,7 +40,10 @@
 	"license": "UNLICENSED",
 	"dependencies": {
 		"@anthropic-ai/claude-code": "latest",
-		"@anthropic-ai/sdk": "latest"
+		"@anthropic-ai/sdk": "latest",
+		"@types/prompts": "^2.4.9",
+		"diff": "^8.0.3",
+		"prompts": "^2.4.2"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "latest",
