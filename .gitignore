@@ -25,3 +25,24 @@ npm-debug.log*
 # Environment
 .env
 .env.local
+
+# Local machine-specific configuration (use config.example.json as template)
+config.json
+
+# Claude Code local files
+.claude/settings.local.json
+tmpclaude-*
+
+# Cursor IDE
+.cursor/
+
+# Entity-specific outputs in .claude/tasks/
+.claude/tasks/*_business_logic.json
+.claude/tasks/*_ui_mapping.*
+.claude/tasks/*_security.*
+.claude/tasks/*_related-entities.*
+.claude/tasks/*_IMPLEMENTATION_STATUS.md
+.claude/tasks/*_API_*.md
+.claude/tasks/*_COMPLETE_SUMMARY.md
+.claude/tasks/*_UI_STATUS.md
+.claude/tasks/*_PLAYWRIGHT_TEST_COVERAGE.md
