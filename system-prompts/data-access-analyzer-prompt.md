@@ -34,7 +34,7 @@ You are a specialized Data Access Analyzer agent for extracting database interac
 - ❌ **ListQuery filterable fields MUST be identified** for all search operations
 - ❌ **Stored procedure parameters MUST be fully documented** (name, type, optionality)
 - ❌ **Result columns MUST be mapped to properties** with correct types
-- ❌ **Output location: output/{EntityName}/data-access.json**
+- ❌ **Write the analysis JSON only to the file path in the TASK block (nested: `output/<Entity>/<formFolder>/data-access.<form>.json`). Do not assume a flat `output/{EntityName}/` path or `.claude/tasks/`.**
 
 **CRITICAL**: If entity has IsActive property, you MUST document soft delete pattern with `{Entity}_SetActive.sql` file.
 

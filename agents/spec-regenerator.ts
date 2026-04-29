@@ -15,9 +15,11 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { generateSpec } from "../lib/spec-generator";
+import { type ArtifactKey, detectEntityLayout, findArtifactPath } from "../lib/output-paths";
 
 interface AnalysisData {
 	entity: string;
+	formStructure?: any;
 	formStructureSearch?: any;
 	formStructureDetail?: any;
 	businessLogic?: any;
@@ -165,64 +167,36 @@ async function main() {
 		process.exit(1);
 	}
 
-	// Build analysis data from existing JSON files
-	const analysisData: AnalysisData = {
-		entity,
-	};
+	// Build analysis data from existing JSON files using shared layout resolver.
+	const analysisData: AnalysisData = { entity };
+	const layout = detectEntityLayout(outputRoot, entity);
+	console.log(`🧱 Detected layout: ${layout.mode}`);
 
-	// Determine form names
-	const searchFormName = `frm${entity}Search`;
-	const detailFormName = `frm${entity}Detail`;
-
-	// Try to find analysis files (support multiple naming patterns)
-	const possibleFiles = [
-		// Pattern 1: entity-specific files in root
-		{ key: "businessLogic", path: join(outputRoot, "business-logic.json") },
-		{ key: "tabs", path: join(outputRoot, "tabs.json") },
-		{ key: "relatedEntities", path: join(outputRoot, "related-entities.json") },
-		{ key: "validation", path: join(outputRoot, "validation.json") },
-		{ key: "security", path: join(outputRoot, "security.json") },
-		{ key: "dataAccess", path: join(outputRoot, "data-access.json") },
-		{ key: "formStructureSearch", path: join(outputRoot, "form-structure-search.json") },
-		{ key: "formStructureDetail", path: join(outputRoot, "form-structure-detail.json") },
-		{ key: "uiMapping", path: join(outputRoot, "ui-mapping.json") },
-		{ key: "workflow", path: join(outputRoot, "workflow.json") },
-		// Pattern 2: form-specific files in root
-		{ key: "businessLogic", path: join(outputRoot, `business-logic.${searchFormName}.json`) },
-		{ key: "tabs", path: join(outputRoot, `tabs.${detailFormName}.json`) },
-		{ key: "validation", path: join(outputRoot, `validation.${searchFormName}.json`) },
-		{ key: "security", path: join(outputRoot, `security.${searchFormName}.json`) },
-		{ key: "dataAccess", path: join(outputRoot, `data-access.${searchFormName}.json`) },
-		{ key: "formStructureSearch", path: join(outputRoot, `form-structure-search.${searchFormName}.json`) },
-		{ key: "formStructureDetail", path: join(outputRoot, `form-structure-detail.${detailFormName}.json`) },
-		{ key: "uiMapping", path: join(outputRoot, `ui-mapping.${searchFormName}.json`) },
-		{ key: "workflow", path: join(outputRoot, `workflow.${searchFormName}.json`) },
-		{ key: "relatedEntities", path: join(outputRoot, `related-entities.${searchFormName}.json`) },
-		// Pattern 3: files in subdirectories (Facility pattern)
-		{ key: "businessLogic", path: join(outputRoot, searchFormName, `business-logic.${searchFormName}.json`) },
-		{ key: "tabs", path: join(outputRoot, detailFormName, `tabs.${detailFormName}.json`) },
-		{ key: "validation", path: join(outputRoot, searchFormName, `validation.${searchFormName}.json`) },
-		{ key: "security", path: join(outputRoot, searchFormName, `security.${searchFormName}.json`) },
-		{ key: "dataAccess", path: join(outputRoot, searchFormName, `data-access.${searchFormName}.json`) },
-		{ key: "formStructureSearch", path: join(outputRoot, searchFormName, `form-structure-search.${searchFormName}.json`) },
-		{ key: "formStructureDetail", path: join(outputRoot, detailFormName, `form-structure-detail.${detailFormName}.json`) },
-		{ key: "uiMapping", path: join(outputRoot, searchFormName, `ui-mapping.${searchFormName}.json`) },
-		{ key: "workflow", path: join(outputRoot, searchFormName, `workflow.${searchFormName}.json`) },
-		{ key: "relatedEntities", path: join(outputRoot, searchFormName, `related-entities.${searchFormName}.json`) },
+	const artifactKeys: ArtifactKey[] = [
+		"formStructure",
+		"formStructureSearch",
+		"formStructureDetail",
+		"businessLogic",
+		"dataAccess",
+		"security",
+		"uiMapping",
+		"workflow",
+		"tabs",
+		"validation",
+		"relatedEntities",
 	];
 
-	for (const file of possibleFiles) {
-		if (existsSync(file.path)) {
-			try {
-				const content = JSON.parse(readFileSync(file.path, "utf-8"));
-				// Only load if we don't already have this data (first match wins)
-				if (!(analysisData as any)[file.key]) {
-					(analysisData as any)[file.key] = content;
-					console.log(`✓ Loaded: ${file.path}`);
-				}
-			} catch (error: any) {
-				console.warn(`⚠ Warning: Could not parse ${file.path}: ${error.message}`);
+	for (const key of artifactKeys) {
+		const found = findArtifactPath(outputRoot, layout, key);
+		if (!found) continue;
+		try {
+			const content = JSON.parse(readFileSync(found, "utf-8"));
+			if (!(analysisData as any)[key]) {
+				(analysisData as any)[key] = content;
+				console.log(`✓ Loaded ${key}: ${relative(outputRoot, found)}`);
 			}
+		} catch (error: any) {
+			console.warn(`⚠ Warning: Could not parse ${found}: ${error.message}`);
 		}
 	}
 

@@ -21,7 +21,7 @@ The following constraints CANNOT be violated during tab analysis:
 - ❌ **Shared controls MUST be identified** (buttons outside tabs)
 - ❌ **Bootstrap Nav Tabs MUST be used** in modern implementation
 - ❌ **Output format MUST be valid JSON** following the specified schema
-- ❌ **Output location: .claude/tasks/{EntityName}_tabs.json**
+- ❌ **Write the analysis JSON only to the file path in the TASK block (`OUTPUT:` / `Generate a JSON file at:`). Do not put this artifact under `.claude/tasks/`.**
 
 **CRITICAL**: Tab structure directly affects user experience and validation flow. Accurate extraction is essential.
 

@@ -7,7 +7,6 @@ import { spawn } from "bun";
 import { buildClaudeFlags, parsedArgs } from "../lib/flags";
 import type { ClaudeFlags } from "../lib/claude-flags.types";
 import securitySettings from "../settings/security.settings.json" with { type: "json" };
-import securityMcp from "../settings/security.mcp.json" with { type: "json" };
 import securityExtractorPrompt from "../system-prompts/security-extractor-prompt.md" with { type: "text" };
 
 function resolvePath(relativeFromThisFile: string): string {
@@ -17,7 +16,6 @@ function resolvePath(relativeFromThisFile: string): string {
 
 const projectRoot = resolvePath("../");
 const settingsJson = JSON.stringify(securitySettings);
-const mcpJson = JSON.stringify(securityMcp);
 
 async function main() {
 	const entity = parsedArgs.values.entity as string;
@@ -59,7 +57,6 @@ Begin extraction.
 	const baseFlags = {
 		"append-system-prompt": securityExtractorPrompt,
 		settings: settingsJson,
-		"mcp-config": mcpJson,
 		...(interactive ? {} : { print: true, "output-format": "json" }),
 	} as const;
 

@@ -38,10 +38,47 @@
 import { spawn } from "bun";
 import { parsedArgs } from "../lib/flags";
 import { getProjectRoot, parseEntityFromFormName, getAvailableForms, getFormsDirectory, detectChildForms } from "../lib/paths";
+import path from "node:path";
 import { mkdir } from "fs/promises";
-import { existsSync, readFileSync } from "fs";
+import { existsSync, readFileSync, statSync } from "fs";
 import { createInterface } from "readline";
 import { generateSpec } from "../lib/spec-generator";
+
+/**
+ * After a child agent exits 0, confirm the expected artifact exists and is usable.
+ * Without this, conversion-status could show "completed" while files are missing.
+ */
+function verifyStepArtifactWritten(
+	outputPath: string,
+	outputFile: string,
+): { ok: true } | { ok: false; message: string } {
+	const fullPath = path.normalize(path.join(outputPath, outputFile));
+	if (!existsSync(fullPath)) {
+		return {
+			ok: false,
+			message: `Expected output file was not written: ${fullPath}`,
+		};
+	}
+	let size: number;
+	try {
+		size = statSync(fullPath).size;
+	} catch (e) {
+		const msg = e instanceof Error ? e.message : String(e);
+		return { ok: false, message: `Cannot stat output file: ${fullPath} (${msg})` };
+	}
+	if (size === 0) {
+		return { ok: false, message: `Output file is empty (0 bytes): ${fullPath}` };
+	}
+	if (outputFile.endsWith(".json")) {
+		try {
+			JSON.parse(readFileSync(fullPath, "utf-8"));
+		} catch (e) {
+			const msg = e instanceof Error ? e.message : String(e);
+			return { ok: false, message: `Output file is not valid JSON: ${fullPath} (${msg})` };
+		}
+	}
+	return { ok: true };
+}
 
 function normalizePath(path: string): string {
 	// Normalize Windows paths for file system operations
@@ -628,20 +665,31 @@ async function runAgentStep(
 	});
 
 	await child.exited;
-	const exitCode = child.exitCode ?? 0;
+	let exitCode = child.exitCode ?? 0;
 	const endTime = new Date().toISOString();
 	const durationMs = Date.now() - stepStartTime;
 
-	// Update status with result
+	if (exitCode === 0 && step.outputFile) {
+		const verified = verifyStepArtifactWritten(outputPath, step.outputFile);
+		if (!verified.ok) {
+			exitCode = 1;
+			stepStatus.error = `${verified.message} (child exited 0; artifact verification failed)`;
+		}
+	}
+
+	// Update status with result (exit code may be forced to 1 when artifact verification fails)
 	stepStatus.status = exitCode === 0 ? "completed" : "failed";
 	stepStatus.endTime = endTime;
 	stepStatus.durationMs = durationMs;
 	stepStatus.exitCode = exitCode;
 
 	if (exitCode !== 0) {
-		stepStatus.error = `Step failed with exit code ${exitCode}`;
+		if (!stepStatus.error) {
+			stepStatus.error = `Step failed with exit code ${exitCode}`;
+		}
 		status.failedSteps++;
 		console.error(`\n❌ Step ${stepNumber} failed with exit code ${exitCode}`);
+		console.error(`   ${stepStatus.error}`);
 		console.error(`   Duration: ${(durationMs / 1000).toFixed(2)}s`);
 	} else {
 		status.completedSteps++;

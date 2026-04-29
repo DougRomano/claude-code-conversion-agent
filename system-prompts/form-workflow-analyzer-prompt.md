@@ -21,7 +21,7 @@ The following constraints CANNOT be violated during workflow analysis:
 - ❌ **Cancel behavior MUST be documented** (what happens on cancel)
 - ❌ **Save behavior MUST be documented** (validation, redirect, confirmation)
 - ❌ **Output format MUST be valid JSON** following the specified schema
-- ❌ **Output location: .claude/tasks/{EntityName}_workflow.json**
+- ❌ **Write the analysis JSON only to the file path in the TASK block (`OUTPUT:` / `Generate a JSON file at:`). Do not put this artifact under `.claude/tasks/`.**
 
 **CRITICAL**: Workflow accuracy ensures proper UX in converted application.
 

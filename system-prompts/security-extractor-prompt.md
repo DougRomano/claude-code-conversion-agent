@@ -18,7 +18,7 @@ You are a specialized Security Extractor agent for analyzing authorization patte
 - ❌ **Button security MUST be extracted** (which actions require which permissions)
 - ❌ **SubSystem identifiers MUST be documented** for CSG Authorization
 - ❌ **License-based features MUST be identified** explicitly
-- ❌ **Output location: .claude/tasks/{EntityName}_security.json**
+- ❌ **Write the analysis JSON only to the file path in the TASK block (`OUTPUT:` / `Generate a JSON file at:`). Do not put this artifact under `.claude/tasks/`.**
 
 **CRITICAL**: Security patterns must be accurate. Incorrect authorization will create security vulnerabilities.
 

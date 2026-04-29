@@ -8,12 +8,10 @@ import { buildClaudeFlags, parsedArgs } from "../lib/flags";
 import type { ClaudeFlags } from "../lib/claude-flags.types";
 import { getProjectRoot, getCrewingUiPath, getCrewingUiExamples, getAdminUiExamples } from "../lib/paths";
 import uiMapperSettings from "../settings/ui-mapper.settings.json" with { type: "json" };
-import uiMapperMcp from "../settings/ui-mapper.mcp.json" with { type: "json" };
 import uiComponentMapperPrompt from "../system-prompts/ui-component-mapper-prompt.md" with { type: "text" };
 
 const projectRoot = getProjectRoot(import.meta.url);
 const settingsJson = JSON.stringify(uiMapperSettings);
-const mcpJson = JSON.stringify(uiMapperMcp);
 
 async function main() {
 	const entity = parsedArgs.values.entity as string;
@@ -63,7 +61,6 @@ Begin mapping.
 	const baseFlags = {
 		"append-system-prompt": uiComponentMapperPrompt,
 		settings: settingsJson,
-		"mcp-config": mcpJson,
 		...(interactive ? {} : { print: true, "output-format": "json" }),
 	} as const;
 

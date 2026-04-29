@@ -30,12 +30,10 @@ import {
 	getSharedExamples,
 } from "../lib/paths";
 import formAnalyzerSettings from "../settings/form-analyzer.settings.json" with { type: "json" };
-import formAnalyzerMcp from "../settings/form-analyzer.mcp.json" with { type: "json" };
 import formStructureAnalyzerPrompt from "../system-prompts/form-structure-analyzer-prompt.md" with { type: "text" };
 
 const projectRoot = getProjectRoot(import.meta.url);
 const settingsJson = JSON.stringify(formAnalyzerSettings);
-const mcpJson = JSON.stringify(formAnalyzerMcp);
 
 interface AnalyzerOptions {
 	entity: string;
@@ -116,7 +114,6 @@ Begin analysis now.
 	const baseFlags = {
 		"append-system-prompt": formStructureAnalyzerPrompt,
 		settings: settingsJson,
-		"mcp-config": mcpJson,
 		...(options.interactive ? {} : { print: true, "output-format": "json" }),
 	} as const;
 

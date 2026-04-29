@@ -7,7 +7,6 @@ import { spawn } from "bun";
 import { buildClaudeFlags, parsedArgs } from "../lib/flags";
 import type { ClaudeFlags } from "../lib/claude-flags.types";
 import workflowSettings from "../settings/workflow.settings.json" with { type: "json" };
-import workflowMcp from "../settings/workflow.mcp.json" with { type: "json" };
 import formWorkflowAnalyzerPrompt from "../system-prompts/form-workflow-analyzer-prompt.md" with { type: "text" };
 
 function resolvePath(relativeFromThisFile: string): string {
@@ -17,7 +16,6 @@ function resolvePath(relativeFromThisFile: string): string {
 
 const projectRoot = resolvePath("../");
 const settingsJson = JSON.stringify(workflowSettings);
-const mcpJson = JSON.stringify(workflowMcp);
 
 async function main() {
 	const entity = parsedArgs.values.entity as string;
@@ -53,7 +51,6 @@ Begin analysis.
 	const baseFlags = {
 		"append-system-prompt": formWorkflowAnalyzerPrompt,
 		settings: settingsJson,
-		"mcp-config": mcpJson,
 		...(interactive ? {} : { print: true, "output-format": "json" }),
 	} as const;
 

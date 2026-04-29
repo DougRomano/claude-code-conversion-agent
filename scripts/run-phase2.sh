@@ -1,6 +1,14 @@
 #!/usr/bin/env bash
 # Phase 2 Orchestrator Runs - Global Admin & Business Unit Admin
 #
+# Run from the repository root (one level above scripts/):
+#   bash scripts/run-phase2.sh
+#
+# This file is a hand-curated checklist of orchestrator commands - each line is
+# usually commented out so you can uncomment and run them one at a time.
+# For the auto-generated equivalent that pulls from the latest audit output,
+# see scripts/resume-incomplete-entities.ts (`bun run resume-incomplete --write`).
+#
 # Patterns used:
 #   Search/Detail pair (standard):     --entity "EntityName"
 #                                      Auto-constructs frm{Entity}Search + frm{Entity}Detail

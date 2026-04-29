@@ -33,6 +33,13 @@ config.json
 .claude/settings.local.json
 tmpclaude-*
 
+# Backup / temp artifacts (do not commit)
+*.bak
+*.backup
+**/*_Backup/
+output/_audit-output.json
+scripts/resume-incomplete-entities.generated.ps1
+
 # Cursor IDE
 .cursor/
 

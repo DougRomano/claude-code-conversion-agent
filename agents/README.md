@@ -57,7 +57,53 @@ bun run agents/conversion-template-generator.ts --entity "Facility"
 Notes:
 - Template generation is interactive and runs in Claude Code
 - You can rerun templates without re-running analysis steps 1-10
-- For corrected patterns and checklists, see `agents/FIXES_README.md` and `agents/TEMPLATE_GENERATION_FIXES_CORRECTED.md`
+- For corrected patterns and checklists, see [`docs/FIXES_README.md`](../docs/FIXES_README.md) and [`docs/TEMPLATE_GENERATION_FIXES_CORRECTED.md`](../docs/TEMPLATE_GENERATION_FIXES_CORRECTED.md)
+
+### 🛠️ Local-only Tooling Agents
+
+These agents are pure Bun/Node scripts that do **not** spawn `claude` and are
+not part of the orchestrated pipeline. They have no `settings/*.settings.json`
+file and use no system prompt.
+
+#### spec-regenerator.ts
+
+Regenerates SpecKit specs from existing analysis JSON. Use this when you've
+updated `lib/spec-generator.ts` and want to refresh `.speckit/entities/<Entity>/`
+without re-running the orchestrator analysis steps. Resolves analysis paths
+through [`lib/output-paths.ts`](../lib/output-paths.ts) so it transparently
+handles nested-search-detail, nested-single-form, and flat layouts.
+
+```bash
+bun run regenerate-spec --entity Facility
+```
+
+#### interactive-template-merge.ts
+
+Interactively merges generated templates from `output/<Entity>/templates/` into
+the live monorepo (`BargeOps.Admin.Mono`). Detects merge conflicts via local C#
+parsing, presents a 3-way diff, and lets the user choose accept / skip /
+custom-merge per file. Supports `--dry-run`, `--auto`, and `--rollback`.
+
+See [`docs/README_InteractiveTemplateMerge.md`](../docs/README_InteractiveTemplateMerge.md)
+and [`docs/DEVELOPER_GUIDE_InteractiveTemplateMerge.md`](../docs/DEVELOPER_GUIDE_InteractiveTemplateMerge.md)
+for full usage and architecture.
+
+```bash
+bun run agents/interactive-template-merge.ts --entity Customer
+bun run agents/interactive-template-merge.ts --entity Customer --dry-run
+bun run agents/interactive-template-merge.ts --entity Customer --auto
+bun run agents/interactive-template-merge.ts --rollback --entity Customer
+```
+
+#### poc-merge-analyzer.ts
+
+Proof-of-concept C# parser used to validate the merge-conflict detection
+strategy before `interactive-template-merge.ts` was built. Kept for reference
+and one-off file diffing.
+
+```bash
+bun run agents/poc-merge-analyzer.ts --generated <generated.cs> --existing <live.cs>
+```
 
 ### 🚀 System Prompt Agents (New)
 
@@ -258,21 +304,54 @@ All system prompt agents support these Claude CLI flags:
 
 ## Output Locations
 
-### Analysis Agents (Orchestrator Steps 1-9)
+The orchestrator writes analysis artifacts in a **nested, form-name-suffixed**
+layout under `output/<Entity>/<formName>/`. Filenames carry the form name as a
+middle segment so search and detail artifacts coexist without collision.
+
+### Analysis Agents - Search/Detail pair (typical)
+
 ```
 output/<Entity>/
-├── form-structure-search.json    # Step 1a: Search form UI
-├── form-structure-detail.json    # Step 1b: Detail form UI (or form-structure.json for single forms)
-├── business-logic.json           # Step 2: Business rules
-├── data-access.json              # Step 3: Queries/SPs
-├── security.json                 # Step 4: Authorization
-├── ui-mapping.json               # Step 5: Control mapping
-├── workflow.json                 # Step 6: User flows
-├── tabs.json                     # Step 7: Tab structure
-├── validation.json               # Step 8: Validation rules
-├── related-entities.json         # Step 9: Relationships
-└── child-forms.json              # Detected child forms
+├── conversion-status.json                                       # written by orchestrator
+├── child-forms.json                                             # if child forms detected
+├── frm<Entity>Search/
+│   ├── form-structure-search.frm<Entity>Search.json            # Step 1a
+│   ├── business-logic.frm<Entity>Search.json                   # Step 3 (Search-scoped)
+│   ├── data-access.frm<Entity>Search.json                      # Step 4
+│   ├── security.frm<Entity>Search.json                         # Step 5
+│   ├── ui-mapping.frm<Entity>Search.json                       # Step 6
+│   ├── workflow.frm<Entity>Search.json                         # Step 7
+│   ├── validation.frm<Entity>Search.json                       # Step 9
+│   └── related-entities.frm<Entity>Search.json                 # Step 10
+└── frm<Entity>Detail/
+    ├── form-structure-detail.frm<Entity>Detail.json            # Step 1b
+    └── tabs.frm<Entity>Detail.json                             # Step 8 (Detail-scoped)
 ```
+
+### Analysis Agents - Single form
+
+```
+output/<Entity>/
+├── conversion-status.json
+└── frm<Form>/
+    ├── form-structure.frm<Form>.json
+    ├── business-logic.frm<Form>.json
+    ├── data-access.frm<Form>.json
+    ├── security.frm<Form>.json
+    ├── ui-mapping.frm<Form>.json
+    ├── workflow.frm<Form>.json
+    ├── tabs.frm<Form>.json
+    ├── validation.frm<Form>.json
+    └── related-entities.frm<Form>.json
+```
+
+> Notes:
+> - Path resolution is centralized in [`lib/output-paths.ts`](../lib/output-paths.ts).
+>   Always go through that helper instead of hard-coding paths.
+> - `bun run audit-output` reports any entity whose on-disk artifacts don't match
+>   the layout / status file.
+> - Some legacy entities (e.g. `Fleet`) use a flat layout produced by the alternate
+>   master-plan-only pipeline. The auditor recognizes both.
 
 ### Template Generators (Step 10a/10b)
 ```
@@ -409,10 +488,11 @@ To create a new system-prompt-based agent:
 - For Windows: Use `bun run agents/<agent>.ts` instead of direct execution
 
 ### "MCP config file not found" error
-- Ensure the MCP config path is correctly resolved
-- Check that `settings/<agent>.mcp.json` exists
-- Verify path resolution uses `path.join()` for Windows compatibility
-- Don't pass JSON content to `--mcp-config`, pass the file path
+The empty `settings/*.mcp.json` stubs were removed in the April 2026 cleanup;
+agents no longer pass `--mcp-config`. If you're seeing a stale error referring
+to one of these files, you're on an outdated branch - rebuild with
+`bun install` and re-run. Configure MCP servers at the user level if you need
+SQL or other external tools during analysis.
 
 ### "Input must be provided" error (Template Generator)
 - The conversion-template-generator requires an initial prompt

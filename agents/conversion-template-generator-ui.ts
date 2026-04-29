@@ -8,8 +8,7 @@
 
 import { spawn } from "bun";
 import { existsSync, readdirSync } from "fs";
-import { dirname, join, extname, basename } from "path";
-import { fileURLToPath } from "url";
+import { join, extname, basename } from "path";
 import { buildClaudeFlags, parsedArgs } from "../lib/flags";
 import type { ClaudeFlags } from "../lib/claude-flags.types";
 import {
@@ -21,11 +20,8 @@ import {
 import templateGenSettings from "../settings/template-generator.settings.json" with { type: "json" };
 import uiSystemPromptBase from "../system-prompts/conversion-template-generator-ui-prompt.md" with { type: "text" };
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
 const projectRoot = getProjectRoot(import.meta.url);
 const settingsJson = JSON.stringify(templateGenSettings);
-const mcpConfigPath = join(__dirname, "..", "settings", "template-generator.mcp.json");
 
 interface GeneratorOptions {
 	entity: string;
@@ -346,7 +342,6 @@ Generate conversion plan and templates now.`;
 
 	const baseFlags = {
 		settings: settingsJson,
-		"mcp-config": mcpConfigPath,
 		"system-prompt": systemPrompt,
 	} as const;
 

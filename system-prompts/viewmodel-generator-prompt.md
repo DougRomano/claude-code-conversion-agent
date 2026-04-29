@@ -22,7 +22,7 @@ You are a specialized agent for creating ViewModels in ASP.NET Core MVC applicat
 - ❌ **String length MUST be validated with [StringLength]** matching database constraints
 - ❌ **Related entity dropdowns MUST be IEnumerable<SelectListItem>** properties
 - ❌ **No business logic in ViewModels** (mapping and presentation only)
-- ❌ **Output location: .claude/tasks/{EntityName}_VIEWMODEL_DOCUMENTATION.md**
+- ❌ **Write deliverables to the path given in the TASK / caller instructions. Do not default to `.claude/tasks/` unless the TASK explicitly names that path.**
 
 ## Core Responsibilities
 

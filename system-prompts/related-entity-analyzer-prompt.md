@@ -20,7 +20,7 @@ The following constraints CANNOT be violated during relationship analysis:
 - ❌ **Service layer loading MUST be documented** (relationships loaded via service, NOT eager loading)
 - ❌ **Grid patterns MUST be extracted** for child entity displays
 - ❌ **Output format MUST be valid JSON** following the specified schema
-- ❌ **Output location: .claude/tasks/{EntityName}_relationships.json**
+- ❌ **Write the analysis JSON only to the file path in the TASK block (`OUTPUT:` / `Generate a JSON file at:`). Do not put this artifact under `.claude/tasks/`.**
 
 **CRITICAL**: Relationship accuracy is critical for data integrity and proper service layer implementation.
 
