@@ -8,12 +8,10 @@ import { buildClaudeFlags, parsedArgs } from "../lib/flags";
 import type { ClaudeFlags } from "../lib/claude-flags.types";
 import { getProjectRoot, getListPathForPrompt, getAdminApiExamples, getCrewingApiExamples, getSharedExamples } from "../lib/paths";
 import dataAccessSettings from "../settings/data-access.settings.json" with { type: "json" };
-import dataAccessMcp from "../settings/data-access.mcp.json" with { type: "json" };
 import dataAccessAnalyzerPrompt from "../system-prompts/data-access-analyzer-prompt.md" with { type: "text" };
 
 const projectRoot = getProjectRoot(import.meta.url);
 const settingsJson = JSON.stringify(dataAccessSettings);
-const mcpJson = JSON.stringify(dataAccessMcp);
 
 async function main() {
 	const entity = parsedArgs.values.entity as string;
@@ -64,7 +62,6 @@ Begin extraction.
 	const baseFlags = {
 		"append-system-prompt": dataAccessAnalyzerPrompt,
 		settings: settingsJson,
-		"mcp-config": mcpJson,
 		...(interactive ? {} : { print: true, "output-format": "json" }),
 	} as const;
 
@@ -76,9 +73,31 @@ Begin extraction.
 		env: { ...process.env, CLAUDE_PROJECT_DIR: projectRoot },
 	});
 
-	const onExit = () => { try { child.kill("SIGTERM"); } catch {} };
+	const onExit = () => {
+		try {
+			child.kill("SIGTERM");
+		} catch {}
+	};
 	process.on("SIGINT", onExit);
 	process.on("SIGTERM", onExit);
+
+	if (!interactive) {
+		// Must consume piped stdout (same pattern as business-logic-extractor); otherwise
+		// the Claude CLI can block when the pipe buffer fills, and errors stay invisible.
+		const stdoutText = await new Response(child.stdout).text();
+		const exitCode = await child.exited;
+
+		if (exitCode !== 0) {
+			const tail = stdoutText.length > 12000 ? stdoutText.slice(-12000) : stdoutText;
+			console.error("\n--- Claude CLI exited non-zero; stdout tail (diagnostic) ---\n");
+			console.error(tail || "(empty stdout)");
+			console.error("\n--- end diagnostic ---\n");
+		} else {
+			console.log(`Data access analysis complete. Output: ${outputPath}/${outputFileName}`);
+		}
+
+		process.exit(exitCode ?? 0);
+	}
 
 	await child.exited;
 	process.exit(child.exitCode ?? 0);

@@ -18,7 +18,7 @@ You are a specialized Business Logic Extractor agent for analyzing legacy VB.NET
 - ❌ **Relationships MUST be identified** (one-to-many, many-to-one, cascade behaviors)
 - ❌ **Output format MUST be valid JSON** following the specified schema
 - ❌ **Modern equivalents MUST be suggested** (Data Annotations, FluentValidation)
-- ❌ **Output location: .claude/tasks/{EntityName}_business_logic.json**
+- ❌ **Write the analysis JSON only to the file path in the TASK block (`OUTPUT:` / `Generate a JSON file at:`). Do not put this artifact under `.claude/tasks/`.**
 
 **CRITICAL**: Accuracy is paramount. Incomplete or incorrect analysis will cause bugs in converted code.
 

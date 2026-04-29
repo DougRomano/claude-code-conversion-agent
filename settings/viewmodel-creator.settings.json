@@ -1,12 +1,7 @@
 {
-  "permissions": {
-    "defaultMode": "default",
-    "allow": [
-      "Bash(mkdir:*)",
-      "Bash(test:*)",
-      "Bash(bun run:*)",
-      "Bash(tree:*)"
-    ]
-  },
-  "hooks": {}
+	"permissions": {
+		"defaultMode": "default",
+		"allow": ["Read", "Glob", "Grep", "Write", "Edit", "Bash(ls)", "Bash(echo)", "Bash(mkdir:*)", "Bash(test:*)", "Bash(bun run:*)", "Bash(tree:*)"],
+		"deny": ["WebSearch", "Bash(rm)", "Bash(del)"]
+	}
 }

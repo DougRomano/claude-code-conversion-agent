@@ -21,7 +21,7 @@ The following constraints CANNOT be violated during validation extraction:
 - ❌ **Required fields MUST be identified** explicitly
 - ❌ **Format validation MUST be documented** (regex, patterns, ranges)
 - ❌ **Output format MUST be valid JSON** following the specified schema
-- ❌ **Output location: .claude/tasks/{EntityName}_validation.json**
+- ❌ **Write the analysis JSON only to the file path in the TASK block (`OUTPUT:` / `Generate a JSON file at:`). Do not put this artifact under `.claude/tasks/`.**
 
 **CRITICAL**: Validation rules must be complete and accurate. Missing rules will cause data quality issues.
 

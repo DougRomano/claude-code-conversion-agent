@@ -1,19 +1,7 @@
 {
 	"permissions": {
 		"defaultMode": "default",
-		"allow": ["Read", "Glob", "Grep", "Write", "Edit", "Bash(cat)", "Bash(echo)"],
-		"deny": ["Bash(rm)", "Bash(del)"]
-	},
-	"hooks": {
-		"UserPromptSubmit": [
-			{
-				"hooks": [
-					{
-						"type": "command",
-						"command": "echo \"Interactive Template Generation: Review analysis data and generate conversion templates\""
-					}
-				]
-			}
-		]
+		"allow": ["Read", "Glob", "Grep", "Write", "Edit", "Bash(ls)", "Bash(cat)", "Bash(echo)", "Bash(mkdir:*)"],
+		"deny": ["WebSearch", "Bash(rm)", "Bash(del)"]
 	}
 }

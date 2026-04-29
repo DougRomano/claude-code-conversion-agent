@@ -20,12 +20,10 @@ import { buildClaudeFlags, parsedArgs } from "../lib/flags";
 import type { ClaudeFlags } from "../lib/claude-flags.types";
 import { getProjectRoot, getBusinessObjectPathForPrompt, getBusinessObjectBasePathForPrompt, getLocationBasePathForPrompt, getAdminApiPath, getAdminApiExamples, getCrewingApiExamples } from "../lib/paths";
 import businessLogicSettings from "../settings/business-logic.settings.json" with { type: "json" };
-import businessLogicMcp from "../settings/business-logic.mcp.json" with { type: "json" };
 import businessLogicExtractorPrompt from "../system-prompts/business-logic-extractor-prompt.md" with { type: "text" };
 
 const projectRoot = getProjectRoot(import.meta.url);
 const settingsJson = JSON.stringify(businessLogicSettings);
-const mcpJson = JSON.stringify(businessLogicMcp);
 
 interface ExtractorOptions {
 	entity: string;
@@ -85,7 +83,6 @@ Begin extraction now.
 	const baseFlags = {
 		"append-system-prompt": businessLogicExtractorPrompt,
 		settings: settingsJson,
-		"mcp-config": mcpJson,
 		...(options.interactive ? {} : { print: true, "output-format": "json" }),
 	} as const;
 

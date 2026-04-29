@@ -24,7 +24,7 @@ You are a specialized Form Structure Analyzer agent for extracting complete UI s
 - ❌ **Validation rules MUST be extracted** (required fields, formats, ranges)
 - ❌ **Layout hierarchy MUST be documented** (panels, groups, sections)
 - ❌ **Output format MUST be valid JSON** following the specified schema
-- ❌ **Output location: .claude/tasks/{EntityName}_form_structure.json**
+- ❌ **Write the analysis JSON only to the file path in the TASK block (`OUTPUT:` / `Generate a JSON file at:`). Do not put this artifact under `.claude/tasks/` (that path is obsolete for orchestrated runs).**
 
 **CRITICAL**: 
 - DateTime control mapping is critical - identify ALL datetime fields for proper 24-hour split conversion.

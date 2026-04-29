@@ -1,7 +1,7 @@
 {
 	"permissions": {
 		"defaultMode": "default",
-		"allow": ["Read", "Glob", "Grep", "Write"],
-		"deny": ["Edit", "Task", "WebSearch"]
+		"allow": ["Read", "Glob", "Grep", "Write", "Edit", "Bash(ls)", "Bash(echo)"],
+		"deny": ["Task", "WebSearch", "Bash(rm)", "Bash(del)"]
 	}
 }

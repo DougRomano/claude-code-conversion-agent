@@ -23,7 +23,11 @@ This directory contains system prompt templates for specialized agents used in t
 | `conversion-template-generator-api-prompt.md` | `conversion-template-generator-api.ts` | Generate API + Shared templates |
 | `conversion-template-generator-ui-prompt.md` | `conversion-template-generator-ui.ts` | Generate UI templates (detail screens) |
 | `conversion-template-generator-prompt.md` | `conversion-template-generator.ts` | Wrapper to run both API/UI generators |
-| `orchestrator-prompt.md` | `orchestrator.ts` | Coordinate all analysis agents |
+
+> The orchestrator (`agents/orchestrator.ts`) does not have its own system prompt;
+> it spawns each analyzer subprocess, and each subprocess applies its own
+> `system-prompts/*-prompt.md`. The previously-listed `orchestrator-prompt.md`
+> never existed - it has been removed from this index.
 
 ## Available Prompts
 
@@ -159,13 +163,6 @@ Wrapper prompt for running both API and UI generators.
 **Purpose**: Orchestrate API + UI template generation
 **Output**: `conversion-plan-api.md` and `conversion-plan-ui.md`
 **Agent**: `agents/conversion-template-generator.ts`
-
-#### orchestrator-prompt.md
-Coordinates execution of multiple analysis agents in sequence.
-
-**Purpose**: Run all analysis agents in correct order with proper data flow
-**Output**: `ANALYSIS_SUMMARY.json`
-**Agent**: `agents/orchestrator.ts`
 
 ## How to Use
 

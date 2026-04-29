@@ -24,7 +24,11 @@
 		"format": "biome format --write ./agents",
 		"check": "biome check ./agents",
 		"barge-master-plan": "bun run scripts/generate-barge-master-plan.ts",
-		"regenerate-spec": "bun run agents/spec-regenerator.ts"
+		"regenerate-spec": "bun run agents/spec-regenerator.ts",
+		"audit-output": "bun run scripts/audit-output.ts",
+		"resume-incomplete": "bun run scripts/resume-incomplete-entities.ts",
+		"sync-claude-tasks": "bun run scripts/sync-claude-tasks-to-output.ts",
+		"sync-status": "bun run scripts/sync-conversion-status.ts"
 	},
 	"keywords": [
 		"conversion",

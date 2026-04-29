@@ -7,7 +7,6 @@ import { spawn } from "bun";
 import { buildClaudeFlags, parsedArgs } from "../lib/flags";
 import type { ClaudeFlags } from "../lib/claude-flags.types";
 import tabSettings from "../settings/tab-analyzer.settings.json" with { type: "json" };
-import tabMcp from "../settings/tab-analyzer.mcp.json" with { type: "json" };
 import detailTabAnalyzerPrompt from "../system-prompts/detail-tab-analyzer-prompt.md" with { type: "text" };
 
 function resolvePath(relativeFromThisFile: string): string {
@@ -17,7 +16,6 @@ function resolvePath(relativeFromThisFile: string): string {
 
 const projectRoot = resolvePath("../");
 const settingsJson = JSON.stringify(tabSettings);
-const mcpJson = JSON.stringify(tabMcp);
 
 async function main() {
 	const entity = parsedArgs.values.entity as string;
@@ -58,7 +56,6 @@ Begin analysis.
 	const baseFlags = {
 		"append-system-prompt": detailTabAnalyzerPrompt,
 		settings: settingsJson,
-		"mcp-config": mcpJson,
 		...(interactive ? {} : { print: true, "output-format": "json" }),
 	} as const;
 

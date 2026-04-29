@@ -24,7 +24,7 @@ You are a specialized UI Component Mapper agent for mapping legacy Windows Forms
 - ❌ **Validation MUST use jquery.validate** and unobtrusive validation
 - ❌ **Accessibility MUST be ensured**: aria-label, aria-required, for attributes
 - ❌ **NO inline styles** (use CSS classes only)
-- ❌ **Output location: .claude/tasks/{EntityName}_ui_mapping.json**
+- ❌ **Write the analysis JSON only to the file path in the TASK block (`OUTPUT:` / `Generate a JSON file at:`). Do not put this artifact under `.claude/tasks/`.**
 
 **CRITICAL**: DateTime controls are the most common error. ALWAYS split into separate date and time inputs with 24-hour format.
 

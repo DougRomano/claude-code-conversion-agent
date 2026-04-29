@@ -7,7 +7,6 @@ import { spawn } from "bun";
 import { buildClaudeFlags, parsedArgs } from "../lib/flags";
 import type { ClaudeFlags } from "../lib/claude-flags.types";
 import relatedSettings from "../settings/related-entity.settings.json" with { type: "json" };
-import relatedMcp from "../settings/related-entity.mcp.json" with { type: "json" };
 import relatedEntityAnalyzerPrompt from "../system-prompts/related-entity-analyzer-prompt.md" with { type: "text" };
 
 function resolvePath(relativeFromThisFile: string): string {
@@ -17,7 +16,6 @@ function resolvePath(relativeFromThisFile: string): string {
 
 const projectRoot = resolvePath("../");
 const settingsJson = JSON.stringify(relatedSettings);
-const mcpJson = JSON.stringify(relatedMcp);
 
 async function main() {
 	const entity = parsedArgs.values.entity as string;
@@ -52,7 +50,6 @@ Begin analysis.
 	const baseFlags = {
 		"append-system-prompt": relatedEntityAnalyzerPrompt,
 		settings: settingsJson,
-		"mcp-config": mcpJson,
 		...(interactive ? {} : { print: true, "output-format": "json" }),
 	} as const;
 
